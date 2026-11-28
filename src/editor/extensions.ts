@@ -6,6 +6,10 @@ import TextStyle from '@tiptap/extension-text-style';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import { FontSize, SafeHighlight, TextColor } from './styleAttrs';
+import { PenCodeBlock } from './codeBlock';
+
+/** The Yjs field the editor's Collaboration extension and the migration both use. */
+export const YDOC_FIELD = 'default';
 
 const SAFE_LINK = /^(https?:|mailto:)/i;
 
@@ -17,7 +21,8 @@ export const isSafeHref = (href: string) => SAFE_LINK.test(href.trim());
  */
 export function baseExtensions(): Extensions {
   return [
-    StarterKit.configure({ history: false }), // Yjs has its own undo
+    StarterKit.configure({ history: false, codeBlock: false }), // Yjs has its own undo
+    PenCodeBlock,
     Underline,
     Link.configure({
       autolink: true,

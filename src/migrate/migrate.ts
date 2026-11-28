@@ -1,14 +1,11 @@
 import * as Y from 'yjs';
 import { getSchema } from '@tiptap/core';
 import { prosemirrorJSONToYDoc } from 'y-prosemirror';
-import { baseExtensions } from '../editor/extensions';
+import { YDOC_FIELD, baseExtensions } from '../editor/extensions';
 import { toB64 } from '../sync/b64';
 import type { PageStore } from '../sync/store';
 import { replayFirepad } from './firepadDoc';
 import { firepadToTiptap } from './toTiptap';
-
-/** The Yjs field Tiptap's Collaboration extension uses (configured in the editor). */
-export const YDOC_FIELD = 'default';
 
 export type OpenKind = 'v2' | 'migrated' | 'waited' | 'new';
 
