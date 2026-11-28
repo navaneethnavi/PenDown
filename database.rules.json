@@ -1,0 +1,31 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "$pageId": {
+      ".read": "$pageId.length <= 64",
+
+      "history": {
+        "$rev": {
+          ".write": "!data.exists() && $pageId.length <= 64",
+          ".validate": "newData.hasChildren(['a', 'o']) && newData.child('a').isString() && newData.child('a').val().length <= 64"
+        }
+      },
+
+      "checkpoint": {
+        ".write": "newData.exists() && $pageId.length <= 64",
+        ".validate": "newData.hasChildren(['a', 'o', 'id'])"
+      },
+
+      "users": {
+        "$userId": {
+          ".write": "$userId.length <= 64 && $pageId.length <= 64",
+          "color": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{3,6}$/)" }
+        }
+      },
+
+      "$other": { ".validate": false }
+    }
+  }
+}

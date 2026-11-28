@@ -1,0 +1,12 @@
+{
+  "name": "pendown",
+  "private": true,
+  "scripts": {
+    "test:rules": "firebase emulators:exec --only database --project pendown-navi \"node tests/rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.0",
+    "firebase": "^11.0.0",
+    "firebase-tools": "^14.0.0"
+  }
+}
