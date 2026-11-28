@@ -38,15 +38,25 @@ npm install
 npm run test:rules
 ```
 
-## Firepad patches (`firepad.min.js`)
+## The v2 editor
 
-Firepad is no longer maintained, so two fixes were made directly in `firepad.min.js` (search for `SECURITY (PenDown)`):
+Firepad and CodeMirror were removed in v2 (they stay in git history). The new editor is built so that page
+content, which anyone with an unlocked link can change, is never turned into running code or raw styling:
 
-1. **Image XSS.** Image attributes are now HTML-escaped. Before, an image URL like `x" onerror="...` ran JavaScript for every viewer.
-2. **CSS injection.** Font, color and size values are only turned into CSS if they look like plain values.
+- **No raw HTML from the database.** Page content is a Yjs document that ProseMirror turns into elements through
+  a fixed schema. Old Firepad pages are converted to that schema too (no `innerHTML`).
+- **Links:** only `http:`, `https:` and `mailto:` links are kept, when typing, pasting, converting old pages
+  and exporting Markdown.
+- **Colours, sizes, highlight:** checked against a strict pattern before they become CSS (`src/editor/styleAttrs.ts`),
+  so a crafted value such as `red;position:fixed` is dropped instead of restyling the page for everyone.
+- **Code block language names** are limited to letters, digits and `+#-`.
+- Old images become a link (`[image] https://…`), not an embedded image, and only for `http(s)` addresses.
 
-## Known limits (not fixed by these rules)
+## Known limits
 
-- Anyone who has (or guesses) a page link can still **edit** it, or add text that removes all content. Undo/history can bring it back. Short custom names like `#a` or `#python` are easy to guess, so use the random IDs for anything private.
-- For a real fix (teacher login, read-only links for students), see the "Option B" plan.
-- The `apiKey` in `index.html` is public by design. It is not a secret.
+- Anyone who has (or guesses) a page link can still **edit** it, or add text that removes all content. Undo can bring
+  recent text back. Short custom names like `#a` or `#python` are easy to guess, so use the random IDs for anything
+  private. `?view` links only hide the editing tools; they are not a lock. Phase 2 adds teacher sign-in and locked
+  pages, which the database enforces.
+- The `apiKey` in `src/firebase.ts` is public by design. It is not a secret.
+- The GitHub Actions workflow uses no secrets.
