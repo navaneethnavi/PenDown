@@ -125,9 +125,11 @@ with `-`), exactly like old pages.
    `updates` (`startAt`, not `startAfter`: applying an update twice is harmless in Yjs).
 2. *Local edits*: Yjs `update` events are merged (`Y.mergeUpdates`) and flushed at most every
    ~250 ms as one `push()` to `updates`. Also bump `meta/lastEdit` at most once a minute.
-3. *Heal after offline*: on every (re)connect, once the remote updates have loaded, the client
-   writes `Y.encodeStateAsUpdate(doc, remoteStateVector)` as one new update if it is not empty. This
-   covers edits made offline whose push keys sort before a newer snapshot.
+3. *Heal after offline*: on every reconnect after being offline, the client re-reads the snapshot and
+   writes `Y.encodeStateAsUpdate(doc, stateVectorOf(snapshot))` as one new update if it is not empty.
+   This covers edits made offline whose push keys sort before a newer snapshot. (The state vector of the
+   updates the client has *received* can't be used: Firebase echoes a client's own offline writes back
+   to it at once, so they would look already sent.)
 4. *Compaction*: when a client sees > 200 updates after the snapshot and it is the teacher or the
    only editor present, it writes a new snapshot = full doc state with `upTo` = the last update key it
    has applied. Rules require `upTo` to be greater than the stored `upTo` (no going backwards). Old

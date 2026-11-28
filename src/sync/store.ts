@@ -1,0 +1,133 @@
+/**
+ * What the sync provider needs from the database, for one page.
+ * `rtdbStore` (Firebase) and `MemoryStore` (tests) implement it.
+ */
+export interface UpdateRec {
+  key: string;
+  u: string;
+}
+
+export interface Snapshot {
+  s: string;
+  upTo: string;
+}
+
+export interface PageStore {
+  getSnapshot(): Promise<Snapshot | null>;
+  /** Calls `cb` for every update with key >= startAtKey (all if null), now and later. */
+  onUpdates(startAtKey: string | null, cb: (recs: UpdateRec[]) => void, onInitialLoaded: () => void): () => void;
+  /** Adds an update; resolves with its key (even while offline: the write is queued). */
+  pushUpdate(u: string): Promise<string>;
+  /** Rejects if `upTo` is not newer than the stored snapshot's. */
+  writeSnapshot(s: Snapshot): Promise<void>;
+  touchLastEdit(): Promise<void>;
+  onConnected(cb: (connected: boolean) => void): () => void;
+}
+
+interface Sub {
+  startAt: string | null;
+  cb: (recs: UpdateRec[]) => void;
+  seen: Set<string>;
+}
+
+/** A fake "server" shared by several MemoryStores (one per simulated browser). */
+export class MemoryServer {
+  snapshot: Snapshot | null = null;
+  records: UpdateRec[] = [];
+  pushCount = 0;
+  snapshotWrites = 0;
+  lastEditWrites = 0;
+  readonly stores = new Set<MemoryStore>();
+  private counter = 0;
+
+  nextKey(): string {
+    return '-' + String(++this.counter).padStart(8, '0');
+  }
+
+  /** Test helper: put an update on the server directly. Returns its key. */
+  addRecord(u: string): string {
+    const key = this.nextKey();
+    this.receive({ key, u });
+    return key;
+  }
+
+  receive(rec: UpdateRec): void {
+    this.records.push(rec);
+    this.records.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    for (const s of this.stores) s.deliver();
+  }
+}
+
+/** In-memory PageStore that behaves like Firebase for the cases the provider cares about. */
+export class MemoryStore implements PageStore {
+  private online = true;
+  private subs = new Set<Sub>();
+  private queued: UpdateRec[] = [];
+  private connCbs = new Set<(c: boolean) => void>();
+
+  constructor(private server: MemoryServer) {
+    server.stores.add(this);
+  }
+
+  setOnline(online: boolean): void {
+    this.online = online;
+    if (online) {
+      const q = this.queued;
+      this.queued = [];
+      for (const rec of q) this.server.receive(rec);
+      this.deliver();
+    }
+    for (const cb of this.connCbs) cb(online);
+  }
+
+  /** Sends this browser any server records it hasn't seen yet. */
+  deliver(): void {
+    if (!this.online) return;
+    for (const sub of this.subs) {
+      const fresh = this.server.records.filter(
+        (r) => (sub.startAt === null || r.key >= sub.startAt) && !sub.seen.has(r.key),
+      );
+      if (!fresh.length) continue;
+      for (const r of fresh) sub.seen.add(r.key);
+      sub.cb(fresh);
+    }
+  }
+
+  async getSnapshot(): Promise<Snapshot | null> {
+    return this.server.snapshot ? { ...this.server.snapshot } : null;
+  }
+
+  onUpdates(startAtKey: string | null, cb: (recs: UpdateRec[]) => void, onInitialLoaded: () => void): () => void {
+    const sub: Sub = { startAt: startAtKey, cb, seen: new Set() };
+    this.subs.add(sub);
+    this.deliver();
+    onInitialLoaded();
+    return () => this.subs.delete(sub);
+  }
+
+  async pushUpdate(u: string): Promise<string> {
+    const rec = { key: this.server.nextKey(), u };
+    this.server.pushCount++;
+    if (this.online) this.server.receive(rec);
+    else this.queued.push(rec);
+    return rec.key;
+  }
+
+  async writeSnapshot(s: Snapshot): Promise<void> {
+    if (!this.online) throw new Error('offline');
+    const cur = this.server.snapshot;
+    if (cur && !(s.upTo > cur.upTo)) throw new Error('PERMISSION_DENIED');
+    this.server.snapshot = { ...s };
+    this.server.snapshotWrites++;
+  }
+
+  async touchLastEdit(): Promise<void> {
+    this.server.lastEditWrites++;
+  }
+
+  onConnected(cb: (connected: boolean) => void): () => void {
+    this.connCbs.add(cb);
+    queueMicrotask(() => cb(this.online));
+    return () => this.connCbs.delete(cb);
+  }
+}
