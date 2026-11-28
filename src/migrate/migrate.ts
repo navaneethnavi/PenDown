@@ -29,10 +29,26 @@ async function run(store: PageStore, clientId: string, pollMs: number, maxWaitMs
   const legacy = await store.getLegacy();
   if (!legacy) return 'new';
 
-  if (await store.tryLock(clientId)) {
+  const convert = () => {
     const json = firepadToTiptap(replayFirepad(legacy));
     const ydoc = prosemirrorJSONToYDoc(getSchema(baseExtensions()), json, YDOC_FIELD);
-    await store.writeSnapshot({ s: toB64(Y.encodeStateAsUpdate(ydoc)), upTo: '' });
+    return toB64(Y.encodeStateAsUpdate(ydoc));
+  };
+
+  // Marked "done" but no snapshot (should not happen; the rules now forbid it): convert anyway.
+  // The first-snapshot rule ('' only when none exists) stops two tabs from both writing one.
+  if ((await store.getLock()) === 'firepad') {
+    try {
+      await store.writeSnapshot({ s: convert(), upTo: '' });
+      return 'migrated';
+    } catch (e) {
+      if (await store.getSnapshot()) return 'waited';
+      throw e;
+    }
+  }
+
+  if (await store.tryLock(clientId)) {
+    await store.writeSnapshot({ s: convert(), upTo: '' });
     await store.finishMigration();
     return 'migrated';
   }

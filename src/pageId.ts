@@ -7,10 +7,12 @@ export interface ParsedHash {
 }
 
 /**
- * Reads the page name from the URL hash, the same way the old app did
- * (it removed every '#'). Anything after '?' is options; only `view` is used.
- * Names with characters Firebase forbids are returned as-is, so the app can
- * show "This link is not valid".
+ * Reads the page name from the URL hash, the same way the old app did: it
+ * removed every '#' and used the rest as typed in the address (so %-encoding
+ * stays, which is how old pages were stored). Slashes at either end are dropped,
+ * as Firebase did for the old app. Anything after '?' is options; only `view`
+ * is used. Names with characters Firebase forbids are returned as-is, so the
+ * app can show "This link is not valid".
  */
 export function parseHash(hash: string): ParsedHash {
   const raw = hash.replace(/#/g, '');
@@ -18,12 +20,7 @@ export function parseHash(hash: string): ParsedHash {
   const idPart = q === -1 ? raw : raw.slice(0, q);
   const options = q === -1 ? [] : raw.slice(q + 1).split('&');
 
-  let pageId = idPart;
-  try {
-    pageId = decodeURIComponent(idPart);
-  } catch {
-    // keep the raw text
-  }
+  const pageId = idPart.replace(/^\/+|\/+$/g, '');
 
   if (!pageId || pageId.length > MAX_PAGE_ID) {
     return { pageId: null, view: false };

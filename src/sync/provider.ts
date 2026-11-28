@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import { fromB64, toB64 } from './b64';
-import type { PageStore, UpdateRec } from './store';
+import { isFutureKey } from './pushId';
+import type { PageStore, Snapshot, UpdateRec } from './store';
 
 export interface ProviderOpts {
   /** Wait this long after typing before sending (ms). */
@@ -9,6 +10,10 @@ export interface ProviderOpts {
   compactAfter?: number;
   /** Only the teacher, or the only editor present, compacts. */
   canCompact: () => boolean;
+  /** The snapshot, if the caller already read it (saves a download). Omit to fetch it. */
+  snapshot?: Snapshot | null;
+  /** Called when the server refuses one of this tab's edits (they would otherwise be lost silently). */
+  onError?: (e: unknown) => void;
 }
 
 const LAST_EDIT_EVERY_MS = 60_000;
@@ -30,7 +35,8 @@ export class YProvider {
   private sinceSnapshot = 0;
   private lastEditAt = 0;
   private isReady = false;
-  private wentOffline = false;
+  private connected = true;
+  private offlineEdits = false;
   private destroyed = false;
   private unsubs: Array<() => void> = [];
 
@@ -46,14 +52,21 @@ export class YProvider {
   }
 
   private async start(): Promise<void> {
-    const snap = await this.store.getSnapshot();
+    let snap = this.opts.snapshot !== undefined ? this.opts.snapshot : await this.store.getSnapshot();
     if (this.destroyed) return;
     if (snap) {
-      Y.applyUpdate(this.doc, fromB64(snap.s), this);
-      this.lastKey = snap.upTo;
+      try {
+        Y.applyUpdate(this.doc, fromB64(snap.s), this);
+      } catch (e) {
+        console.warn('PenDown: unreadable snapshot, reading all updates instead', e);
+        snap = null;
+      }
     }
+    // A snapshot pointing at a crafted far-future key would hide every later edit: read from the start instead.
+    const startAt = snap?.upTo && !isFutureKey(snap.upTo) ? snap.upTo : null;
+    if (startAt) this.lastKey = startAt;
     await new Promise<void>((resolve) => {
-      this.unsubs.push(this.store.onUpdates(snap?.upTo || null, this.onRemote, resolve));
+      this.unsubs.push(this.store.onUpdates(startAt, this.onRemote, resolve));
     });
     this.isReady = true;
     this.unsubs.push(this.store.onConnected(this.onConnected));
@@ -64,8 +77,13 @@ export class YProvider {
       this.doc,
       () => {
         for (const r of recs) {
-          Y.applyUpdate(this.doc, fromB64(r.u), this);
-          if (r.key > this.lastKey) this.lastKey = r.key;
+          try {
+            Y.applyUpdate(this.doc, fromB64(r.u), this);
+          } catch (e) {
+            console.warn('PenDown: skipped an unreadable update', e);
+            continue;
+          }
+          if (r.key > this.lastKey && !isFutureKey(r.key)) this.lastKey = r.key;
         }
       },
       this,
@@ -76,16 +94,19 @@ export class YProvider {
 
   private onLocalUpdate = (update: Uint8Array, origin: unknown) => {
     if (origin === this) return;
+    if (!this.connected) this.offlineEdits = true;
     this.pending.push(update);
     if (!this.timer) this.timer = setTimeout(() => this.flush(), this.flushMs);
   };
 
-  private flush(): void {
+  /** Sends anything typed but not yet sent (also used when the tab is being hidden). */
+  flush(): void {
+    if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     if (!this.pending.length) return;
     const merged = Y.mergeUpdates(this.pending);
     this.pending = [];
-    void this.store.pushUpdate(toB64(merged));
+    this.store.pushUpdate(toB64(merged)).catch((e) => this.opts.onError?.(e));
     const now = Date.now();
     if (now - this.lastEditAt >= LAST_EDIT_EVERY_MS) {
       this.lastEditAt = now;
@@ -94,36 +115,39 @@ export class YProvider {
   }
 
   /**
-   * After coming back online, send everything the server's newest snapshot
-   * doesn't have. Covers offline edits whose keys sort before that snapshot.
+   * After coming back online with edits made while offline, send everything the
+   * server's newest snapshot doesn't have. Covers offline edits whose keys sort
+   * before that snapshot. Tabs that typed nothing offline (e.g. viewers) send nothing.
    */
   private onConnected = async (connected: boolean) => {
-    if (!connected) {
-      this.wentOffline = true;
-      return;
+    this.connected = connected;
+    if (!connected || !this.isReady || !this.offlineEdits) return;
+    this.offlineEdits = false;
+    let sv: Uint8Array | undefined;
+    try {
+      const snap = await this.store.getSnapshot();
+      sv = snap ? Y.encodeStateVectorFromUpdate(fromB64(snap.s)) : undefined;
+    } catch {
+      sv = undefined;
     }
-    if (!this.isReady || !this.wentOffline) return;
-    this.wentOffline = false;
-    const snap = await this.store.getSnapshot();
     if (this.destroyed) return;
-    const sv = snap ? Y.encodeStateVectorFromUpdate(fromB64(snap.s)) : undefined;
     const diff = Y.encodeStateAsUpdate(this.doc, sv);
-    if (diff.length > EMPTY_UPDATE) void this.store.pushUpdate(toB64(diff));
+    if (diff.length > EMPTY_UPDATE) this.store.pushUpdate(toB64(diff)).catch((e) => this.opts.onError?.(e));
   };
 
   private maybeCompact(): void {
-    if (this.sinceSnapshot <= this.compactAfter || !this.lastKey || !this.opts.canCompact()) return;
+    // Never during the initial load: the "only editor" check isn't reliable yet.
+    if (!this.isReady || this.sinceSnapshot <= this.compactAfter || !this.lastKey || !this.opts.canCompact()) return;
     this.sinceSnapshot = 0;
     const s = toB64(Y.encodeStateAsUpdate(this.doc));
     this.store.writeSnapshot({ s, upTo: this.lastKey }).catch(() => {
-      // someone else compacted first, or we are offline: fine
+      // someone else compacted, or we are offline: fine
     });
   }
 
   destroy(): void {
-    this.destroyed = true;
-    if (this.timer) clearTimeout(this.timer);
     this.flush();
+    this.destroyed = true;
     this.doc.off('update', this.onLocalUpdate);
     for (const u of this.unsubs) u();
     this.unsubs = [];

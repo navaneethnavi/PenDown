@@ -16,6 +16,8 @@ export interface PresenceState {
   count: number;
   /** How many of them can edit (teacher + editors). */
   editors: number;
+  /** False until the first answer from the server (counts are 0 until then). */
+  known: boolean;
 }
 
 export interface Presence {
@@ -31,7 +33,7 @@ export interface Presence {
 export function startPresence(db: Database, pageId: string, clientId: string, role: Role): Presence {
   const all = ref(db, `_v2/${pageId}/presence`);
   const me = ref(db, `_v2/${pageId}/presence/${clientId}`);
-  let current: PresenceState = { count: 0, editors: 0 };
+  let current: PresenceState = { count: 0, editors: 0, known: false };
   const listeners = new Set<(s: PresenceState) => void>();
   let disc: OnDisconnect | null = null;
 
@@ -53,7 +55,7 @@ export function startPresence(db: Database, pageId: string, clientId: string, ro
       const r = c.child('role').val();
       if (r === 'editor' || r === 'teacher') editors++;
     });
-    current = { count, editors };
+    current = { count, editors, known: true };
     for (const cb of listeners) cb(current);
   });
 

@@ -37,7 +37,8 @@ The emulator tests are not run there (they need Java); run them locally before m
 
 ## Releasing Phase 1 (one-time steps, in this order)
 
-1. **Publish the new database rules.** Firebase console → project `pendown-navi` → Realtime Database → Rules →
+1. **Test, then publish the new database rules.** Run `npm run test:rules` (needs Java) and check it ends with
+   "0 failed". Then: Firebase console → project `pendown-navi` → Realtime Database → Rules →
    paste `database.rules.json` → Publish. The old site keeps working under these rules.
 2. **Check the old site still works:** open one or two old page links on https://navaneethnavi.github.io/PenDown/.
 3. **Merge the Phase 1 pull request** into `master`.

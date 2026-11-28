@@ -22,9 +22,9 @@ export interface PageStore {
   getSnapshot(): Promise<Snapshot | null>;
   /** Calls `cb` for every update with key >= startAtKey (all if null), now and later. */
   onUpdates(startAtKey: string | null, cb: (recs: UpdateRec[]) => void, onInitialLoaded: () => void): () => void;
-  /** Adds an update; resolves with its key (even while offline: the write is queued). */
+  /** Adds an update. Resolves with its key once the server accepts it; rejects if the server refuses it. */
   pushUpdate(u: string): Promise<string>;
-  /** Rejects if `upTo` is not newer than the stored snapshot's. */
+  /** Rejects unless `upTo` names an existing update ('' only for a page's first snapshot). */
   writeSnapshot(s: Snapshot): Promise<void>;
   touchLastEdit(): Promise<void>;
   onConnected(cb: (connected: boolean) => void): () => void;
@@ -57,6 +57,9 @@ export class MemoryServer {
   pushCount = 0;
   snapshotWrites = 0;
   lastEditWrites = 0;
+  getSnapshotCalls = 0;
+  /** Same limit as the database rules. */
+  maxUpdateLen = 1_000_000;
   legacy: LegacyPage | null = null;
   meta: { migratedFrom?: string; created?: number } = {};
   readonly stores = new Set<MemoryStore>();
@@ -71,6 +74,11 @@ export class MemoryServer {
     const key = this.nextKey();
     this.receive({ key, u });
     return key;
+  }
+
+  /** Test helper: put an update with a chosen key on the server. */
+  addRecordWithKey(key: string, u: string): void {
+    this.receive({ key, u });
   }
 
   receive(rec: UpdateRec): void {
@@ -116,6 +124,7 @@ export class MemoryStore implements PageStore {
   }
 
   async getSnapshot(): Promise<Snapshot | null> {
+    this.server.getSnapshotCalls++;
     return this.server.snapshot ? { ...this.server.snapshot } : null;
   }
 
@@ -128,6 +137,7 @@ export class MemoryStore implements PageStore {
   }
 
   async pushUpdate(u: string): Promise<string> {
+    if (u.length > this.server.maxUpdateLen) throw new Error('PERMISSION_DENIED: update too large');
     const rec = { key: this.server.nextKey(), u };
     this.server.pushCount++;
     if (this.online) this.server.receive(rec);
@@ -138,7 +148,8 @@ export class MemoryStore implements PageStore {
   async writeSnapshot(s: Snapshot): Promise<void> {
     if (!this.online) throw new Error('offline');
     const cur = this.server.snapshot;
-    if (cur && !(s.upTo > cur.upTo)) throw new Error('PERMISSION_DENIED');
+    const ok = s.upTo === '' ? !cur : this.server.records.some((r) => r.key === s.upTo);
+    if (!ok) throw new Error('PERMISSION_DENIED');
     this.server.snapshot = { ...s };
     this.server.snapshotWrites++;
   }

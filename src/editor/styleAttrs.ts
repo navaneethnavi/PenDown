@@ -14,14 +14,15 @@ export function isSafeColor(v: unknown): v is string {
   return typeof v === 'string' && COLOR.test(v.trim());
 }
 
-const MAX_FONT_SIZE = 200;
+/** Largest allowed size per unit (a bigger one could cover the whole screen). */
+const MAX_FONT_SIZE: Record<string, number> = { px: 200, pt: 150, em: 10, rem: 10, '%': 1000 };
 
 /** "18" / 18 → "18px"; "24px", "1.5em", "120%" kept; anything else → null. */
 export function normFontSize(v: unknown): string | null {
   if (typeof v !== 'string' && typeof v !== 'number') return null;
   const s = String(v).trim();
   const m = /^([0-9]+(?:\.[0-9]+)?)(px|pt|em|rem|%)?$/.exec(s);
-  if (!m || parseFloat(m[1]) > MAX_FONT_SIZE) return null;
+  if (!m || parseFloat(m[1]) > MAX_FONT_SIZE[m[2] ?? 'px']) return null;
   return m[2] ? s : `${s}px`;
 }
 

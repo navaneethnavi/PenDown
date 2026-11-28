@@ -12,6 +12,22 @@ import { PenCodeBlock } from './codeBlock';
 export const YDOC_FIELD = 'default';
 
 const SAFE_LINK = /^(https?:|mailto:)/i;
+const LINK_REL = 'noopener noreferrer nofollow';
+
+/**
+ * Links always open in a new tab with a safe rel, and never carry a class from
+ * page content (a class could pin a link over the page, e.g. "toast").
+ */
+const SafeLink = Link.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      target: { default: '_blank', parseHTML: () => '_blank', renderHTML: () => ({ target: '_blank' }) },
+      rel: { default: LINK_REL, parseHTML: () => LINK_REL, renderHTML: () => ({ rel: LINK_REL }) },
+      class: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
+    };
+  },
+});
 
 export const isSafeHref = (href: string) => SAFE_LINK.test(href.trim());
 
@@ -24,7 +40,7 @@ export function baseExtensions(): Extensions {
     StarterKit.configure({ history: false, codeBlock: false }), // Yjs has its own undo
     PenCodeBlock,
     Underline,
-    Link.configure({
+    SafeLink.configure({
       autolink: true,
       openOnClick: false,
       isAllowedUri: (url) => isSafeHref(url),

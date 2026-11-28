@@ -14,9 +14,9 @@
 
         "updates": {
           "$k": {
-            ".write": "!data.exists() && newData.exists() && $pageId.length <= 64",
+            ".write": "!data.exists() && newData.exists() && $pageId.length <= 64 && $k.matches(/^-[0-9A-Za-z_-]{19}$/)",
             ".validate": "newData.hasChildren(['u', 't'])",
-            "u": { ".validate": "newData.isString() && newData.val().length <= 200000" },
+            "u": { ".validate": "newData.isString() && newData.val().length <= 1000000" },
             "t": { ".validate": "newData.val() == now" },
             "$other": { ".validate": false }
           }
@@ -24,7 +24,7 @@
 
         "snapshot": {
           ".write": "newData.exists() && $pageId.length <= 64",
-          ".validate": "newData.hasChildren(['s', 'upTo', 't']) && (!data.exists() || newData.child('upTo').val() > data.child('upTo').val())",
+          ".validate": "newData.hasChildren(['s', 'upTo', 't']) && ((newData.child('upTo').val() == '' && !data.exists()) || (newData.child('upTo').val() != '' && root.child('_v2/' + $pageId + '/updates/' + newData.child('upTo').val()).exists()))",
           "s": { ".validate": "newData.isString() && newData.val().length <= 2000000" },
           "upTo": { ".validate": "newData.isString() && newData.val().length <= 64" },
           "t": { ".validate": "newData.val() == now" },
@@ -41,7 +41,7 @@
             ".validate": "newData.val() == now"
           },
           "migratedFrom": {
-            ".write": "$pageId.length <= 64 && ((!data.exists() && newData.isString() && newData.val().beginsWith('firepad-pending:')) || (data.exists() && data.val().beginsWith('firepad-pending:') && (!newData.exists() || newData.val() == 'firepad')))",
+            ".write": "$pageId.length <= 64 && ((!data.exists() && newData.isString() && newData.val().beginsWith('firepad-pending:')) || (data.exists() && data.val().beginsWith('firepad-pending:') && (!newData.exists() || (newData.val() == 'firepad' && root.child('_v2/' + $pageId + '/snapshot').exists()))))",
             ".validate": "newData.isString() && newData.val().length <= 64"
           },
           "$other": { ".validate": false }

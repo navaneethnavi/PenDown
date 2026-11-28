@@ -19,7 +19,8 @@ export function createEditor({ el, doc, editable }: EditorOpts): Editor {
       ...baseExtensions(),
       Collaboration.configure({ document: doc, field: YDOC_FIELD }),
       Placeholder.configure({
-        placeholder: ({ node }) => (node.type.name === 'heading' ? 'Title' : 'Start typing…'),
+        placeholder: ({ node, editor }) =>
+          node.type.name === 'heading' ? 'Title' : editor.isEmpty ? 'Start typing… (tip: H1 for a title)' : '',
       }),
     ],
     editorProps: {

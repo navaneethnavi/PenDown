@@ -4,10 +4,11 @@ import * as Y from 'yjs';
 import { db, newPageId } from './firebase';
 import { parseHash } from './pageId';
 import { rtdbStore } from './sync/rtdbStore';
+import type { Snapshot } from './sync/store';
+import type { Editor } from '@tiptap/core';
 import { YProvider } from './sync/provider';
 import { clientId, startPresence } from './presence';
 import { createEditor } from './editor/editor';
-import { YDOC_FIELD } from './editor/extensions';
 import { copyText } from './editor/clipboard';
 import { download, exportFileName, toPlainText } from './export/text';
 import { buildHeader } from './ui/header';
@@ -49,11 +50,13 @@ async function start(): Promise<void> {
   const cid = clientId();
 
   // Old Firepad page? Convert it once (the converter is loaded only when needed).
-  let kind: 'v2' | 'migrated' | 'waited' | 'new' = 'v2';
+  let snapshot: Snapshot | null | undefined;
   try {
-    if (!(await store.getSnapshot()) && !(await store.hasUpdates())) {
+    snapshot = await store.getSnapshot();
+    if (!snapshot && !(await store.hasUpdates())) {
       const { migrateIfNeeded } = await import('./migrate/migrate');
-      kind = await migrateIfNeeded(store, cid);
+      const kind = await migrateIfNeeded(store, cid);
+      if (kind === 'migrated' || kind === 'waited') snapshot = undefined; // let the provider read the new one
     }
   } catch (e) {
     console.error(e);
@@ -63,19 +66,31 @@ async function start(): Promise<void> {
 
   const presence = startPresence(db, pageId, cid, view ? 'viewer' : 'editor');
   const doc = new Y.Doc();
+  const banner = $('banner');
+  let editor: Editor | null = null;
   const provider = new YProvider(doc, store, {
-    // Compact only when this tab is the only editor (Phase 2: or the teacher).
-    canCompact: () => !view && presence.state().editors <= 1,
+    snapshot,
+    // Compact only when this tab is known to be the only editor (Phase 2: or the teacher).
+    canCompact: () => !view && presence.state().known && presence.state().editors <= 1,
+    onError: (e) => {
+      console.error('PenDown: an edit was refused by the server', e);
+      editor?.setEditable(false);
+      banner.textContent = 'Your last change could not be saved (it may be too large). Copy your recent text somewhere safe, then reload the page.';
+      banner.hidden = false;
+    },
   });
-  await provider.ready;
-
-  const editor = createEditor({ el: $('editor'), doc, editable: !view });
-  $('loading').hidden = true;
-
-  if (kind === 'new' && !view && doc.getXmlFragment(YDOC_FIELD).length === 0) {
-    editor.commands.setContent('<h1></h1><p></p>');
-    editor.commands.focus('start');
+  try {
+    await provider.ready;
+  } catch (e) {
+    console.error(e);
+    showProblem('This page could not be opened. Please check your connection and reload.');
+    return;
   }
+
+  // New pages are not written until someone types (the placeholder invites a title).
+  editor = createEditor({ el: $('editor'), doc, editable: !view });
+  $('loading').hidden = true;
+  if (!view && editor.isEmpty) editor.commands.focus('start');
 
   const header = buildHeader($('top'), $('status'), {
     copyAll: () => copyText(toPlainText(editor.getJSON())),
@@ -96,7 +111,6 @@ async function start(): Promise<void> {
   }
 
   // Offline banner (after a short grace period, so a normal page load doesn't flash it).
-  const banner = $('banner');
   let offlineTimer: ReturnType<typeof setTimeout> | undefined;
   store.onConnected((online) => {
     clearTimeout(offlineTimer);
@@ -109,7 +123,12 @@ async function start(): Promise<void> {
   });
 
   window.addEventListener('hashchange', () => location.reload());
-  window.addEventListener('pagehide', () => provider.destroy());
+  // Send anything not yet sent when the tab is hidden or closed. If the browser later restores
+  // this page from its back/forward cache, the live connection is gone: reload to reconnect.
+  window.addEventListener('pagehide', () => provider.flush());
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) location.reload();
+  });
 }
 
 /**

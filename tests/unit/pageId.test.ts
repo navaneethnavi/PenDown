@@ -11,8 +11,8 @@ describe('parseHash', () => {
   it('removes every # like the old app', () => {
     expect(parseHash('##abc')).toEqual({ pageId: 'abc', view: false });
   });
-  it('keeps a trailing slash as-is (shown as invalid later)', () => {
-    expect(parseHash('#abc/')).toEqual({ pageId: 'abc/', view: false });
+  it('drops a trailing slash (Firebase did for the old app)', () => {
+    expect(parseHash('#abc/')).toEqual({ pageId: 'abc', view: false });
   });
   it('treats an empty hash as no page', () => {
     expect(parseHash('#')).toEqual({ pageId: null, view: false });
@@ -21,10 +21,10 @@ describe('parseHash', () => {
   it('rejects names over 64 characters', () => {
     expect(parseHash('#' + 'x'.repeat(65))).toEqual({ pageId: null, view: false });
   });
-  it('decodes percent-encoding', () => {
-    expect(parseHash('#%2Dabc')).toEqual({ pageId: '-abc', view: false });
+  it('keeps percent-encoding as in the address, like the old app', () => {
+    expect(parseHash('#%2Dabc')).toEqual({ pageId: '%2Dabc', view: false });
   });
-  it('falls back to the raw text when decoding fails', () => {
+  it('keeps invalid percent-encoding as typed', () => {
     expect(parseHash('#abc%E0')).toEqual({ pageId: 'abc%E0', view: false });
   });
   it('ignores other query words', () => {

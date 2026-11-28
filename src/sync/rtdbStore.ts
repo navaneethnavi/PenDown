@@ -45,7 +45,7 @@ export function rtdbStore(db: Database, pageId: string): PageStore {
 
     async pushUpdate(u) {
       const p = push(ref(db, `${base}/updates`), { u, t: serverTimestamp() });
-      p.catch((e) => console.warn('PenDown: update not saved', e));
+      await p; // resolves when the server accepts it (later, if offline); rejects if refused
       return p.key as string;
     },
 
