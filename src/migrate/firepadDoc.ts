@@ -99,27 +99,24 @@ function cleanAttrs(a: Attrs): Attrs {
 
 /** TextOperation.apply with attributes. Caller has checked the base length. */
 function apply(doc: FirepadDoc, ops: Op[]): FirepadDoc {
+  // Build from slices (native copies) so long pages with many small edits stay fast.
   const parts: string[] = [];
-  const attrs: Attrs[] = [];
+  const chunks: Attrs[][] = [];
   let pos = 0;
   for (const op of ops) {
     if (op.kind === 'retain') {
       parts.push(doc.text.slice(pos, pos + op.n));
-      const hasAttrs = Object.keys(op.attrs).length > 0;
-      for (let i = 0; i < op.n; i++) {
-        const old = doc.attrs[pos + i];
-        attrs.push(hasAttrs ? cleanAttrs({ ...old, ...op.attrs }) : old);
-      }
+      const old = doc.attrs.slice(pos, pos + op.n);
+      chunks.push(Object.keys(op.attrs).length ? old.map((a) => cleanAttrs({ ...a, ...op.attrs })) : old);
       pos += op.n;
     } else if (op.kind === 'insert') {
       parts.push(op.text);
-      const a = cleanAttrs(op.attrs);
-      for (let i = 0; i < op.text.length; i++) attrs.push(a);
+      chunks.push(new Array<Attrs>(op.text.length).fill(cleanAttrs(op.attrs)));
     } else {
       pos += op.n;
     }
   }
-  return { text: parts.join(''), attrs };
+  return { text: parts.join(''), attrs: ([] as Attrs[]).concat(...chunks) };
 }
 
 /** parseRevision_: needs a string author and an op that fits the current text. */
