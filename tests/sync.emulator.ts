@@ -3,9 +3,11 @@
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
-import { connectDatabaseEmulator, get, getDatabase, goOffline, ref } from 'firebase/database';
+import { connectDatabaseEmulator, get, getDatabase, goOffline, ref, set } from 'firebase/database';
 import * as Y from 'yjs';
 import { rtdbStore } from '../src/sync/rtdbStore';
+import { migrateIfNeeded } from '../src/migrate/migrate';
+import { yDocToProsemirrorJSON } from 'y-prosemirror';
 import { YProvider, type ProviderOpts } from '../src/sync/provider';
 
 const env = await initializeTestEnvironment({
@@ -62,6 +64,29 @@ check('a newcomer loads snapshot + later updates', await until(() => c.text() ==
 
 c.doc.getText('t').insert(0, '> ');
 check('A sees the newcomer\'s edit', await until(() => a.text() === '> hello one two three four'));
+
+// --- migration of an old Firepad page, under the real rules ---
+const OLD = '-OldFirepad' + Date.now().toString(36);
+await env.withSecurityRulesDisabled((ctx) =>
+  set(ref(ctx.database('http://127.0.0.1:9000?ns=pendown-navi'), OLD), {
+    history: { A0: { a: 'u1', o: [{ b: true }, 'Old page'], t: 1 }, A1: { a: 'u1', o: [8, ' text'], t: 2 } },
+  }),
+);
+const m1 = rtdbStore(a.db, OLD);
+const m2 = rtdbStore(b.db, OLD);
+const kinds = await Promise.all([migrateIfNeeded(m1, 'ca', { pollMs: 100 }), migrateIfNeeded(m2, 'cb', { pollMs: 100 })]);
+check('one browser migrates, the other waits', kinds.sort().join() === 'migrated,waited');
+const mdoc = new Y.Doc();
+const mp = new YProvider(mdoc, m1, { canCompact: () => false });
+await mp.ready;
+const json = JSON.stringify(yDocToProsemirrorJSON(mdoc, 'default'));
+const joined = [...json.matchAll(/"text":"([^"]*)"/g)].map((m) => m[1]).join('');
+check('migrated page has the old text', joined === 'Old page text');
+check('migrated page keeps bold', json.includes('"bold"'));
+check('meta marks it migrated', (await get(ref(a.db, `_v2/${OLD}/meta/migratedFrom`))).val() === 'firepad');
+check('old data untouched', (await get(ref(a.db, `${OLD}/history/A1`))).val()?.o?.[1] === ' text');
+check('opening again is plain v2', (await migrateIfNeeded(m1, 'ca')) === 'v2');
+mp.destroy();
 
 for (const x of [a, b, c]) {
   x.provider.destroy();

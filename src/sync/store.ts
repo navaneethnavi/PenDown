@@ -7,6 +7,12 @@ export interface UpdateRec {
   u: string;
 }
 
+/** Old Firepad data of a page (read only). */
+export interface LegacyPage {
+  checkpoint?: unknown;
+  history?: Record<string, unknown>;
+}
+
 export interface Snapshot {
   s: string;
   upTo: string;
@@ -22,6 +28,20 @@ export interface PageStore {
   writeSnapshot(s: Snapshot): Promise<void>;
   touchLastEdit(): Promise<void>;
   onConnected(cb: (connected: boolean) => void): () => void;
+
+  // --- one-time migration of old Firepad pages (spec §5.4) ---
+  /** True if the page has at least one v2 update. */
+  hasUpdates(): Promise<boolean>;
+  /** Reads /<pageId>/checkpoint and /<pageId>/history; null if neither exists. */
+  getLegacy(): Promise<LegacyPage | null>;
+  /** Transaction on meta/migratedFrom: absent → "firepad-pending:<clientId>". True if we got it. */
+  tryLock(clientId: string): Promise<boolean>;
+  /** Current meta/migratedFrom value. */
+  getLock(): Promise<string | null>;
+  /** Removes a pending lock (rules allow only pending ones). */
+  clearLock(): Promise<void>;
+  /** meta/migratedFrom = "firepad", meta/created = server time. */
+  finishMigration(): Promise<void>;
 }
 
 interface Sub {
@@ -37,6 +57,8 @@ export class MemoryServer {
   pushCount = 0;
   snapshotWrites = 0;
   lastEditWrites = 0;
+  legacy: LegacyPage | null = null;
+  meta: { migratedFrom?: string; created?: number } = {};
   readonly stores = new Set<MemoryStore>();
   private counter = 0;
 
@@ -123,6 +145,33 @@ export class MemoryStore implements PageStore {
 
   async touchLastEdit(): Promise<void> {
     this.server.lastEditWrites++;
+  }
+
+  async hasUpdates(): Promise<boolean> {
+    return this.server.records.length > 0;
+  }
+
+  async getLegacy(): Promise<LegacyPage | null> {
+    return this.server.legacy ? structuredClone(this.server.legacy) : null;
+  }
+
+  async tryLock(clientId: string): Promise<boolean> {
+    if (this.server.meta.migratedFrom != null) return false;
+    this.server.meta.migratedFrom = `firepad-pending:${clientId}`;
+    return true;
+  }
+
+  async getLock(): Promise<string | null> {
+    return this.server.meta.migratedFrom ?? null;
+  }
+
+  async clearLock(): Promise<void> {
+    if (this.server.meta.migratedFrom?.startsWith('firepad-pending:')) delete this.server.meta.migratedFrom;
+  }
+
+  async finishMigration(): Promise<void> {
+    this.server.meta.migratedFrom = 'firepad';
+    this.server.meta.created ??= Date.now();
   }
 
   onConnected(cb: (connected: boolean) => void): () => void {
