@@ -9,6 +9,19 @@
   - only the data Firepad uses (`history`, `checkpoint`, `users`) can be written, so no junk data;
   - page names are limited to 64 characters.
 
+### PenDown v2 data (`/_v2`, `/_config`)
+
+- v2 pages live under `/_v2/<pageId>`. As before, a page can be read only by someone who knows its name;
+  `/_v2` itself can't be read, so nobody can list the pages.
+- Edits (`updates`) can only be **added**, never changed or deleted. The compacted copy (`snapshot`) can
+  only move forward, never back to an older state, and can't be deleted.
+- Edit times and "who is here" entries must use the server's clock, so they can't be faked.
+- `/_config` (for example the list of teacher accounts, from Phase 2) can only be changed in the
+  Firebase console. The app can't read it or write it.
+- Page names starting with `_` are reserved for the app. Old-style pages can't be created with them.
+- Old Firepad pages (`/<pageId>/history` …) keep the same rules as before, so the old site keeps
+  working while v2 is being rolled out.
+
 ### Deploying the rules
 
 1. Open the Firebase console → project **pendown-navi** → **Realtime Database** → **Rules** tab.

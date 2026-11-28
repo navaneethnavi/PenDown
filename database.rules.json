@@ -3,24 +3,82 @@
     ".read": false,
     ".write": false,
 
+    "_config": {
+      ".read": false,
+      ".write": false
+    },
+
+    "_v2": {
+      "$pageId": {
+        ".read": "$pageId.length <= 64",
+
+        "updates": {
+          "$k": {
+            ".write": "!data.exists() && newData.exists() && $pageId.length <= 64",
+            ".validate": "newData.hasChildren(['u', 't'])",
+            "u": { ".validate": "newData.isString() && newData.val().length <= 200000" },
+            "t": { ".validate": "newData.val() == now" },
+            "$other": { ".validate": false }
+          }
+        },
+
+        "snapshot": {
+          ".write": "newData.exists() && $pageId.length <= 64",
+          ".validate": "newData.hasChildren(['s', 'upTo', 't']) && (!data.exists() || newData.child('upTo').val() > data.child('upTo').val())",
+          "s": { ".validate": "newData.isString() && newData.val().length <= 2000000" },
+          "upTo": { ".validate": "newData.isString() && newData.val().length <= 64" },
+          "t": { ".validate": "newData.val() == now" },
+          "$other": { ".validate": false }
+        },
+
+        "meta": {
+          "created": {
+            ".write": "!data.exists() && $pageId.length <= 64",
+            ".validate": "newData.val() == now"
+          },
+          "lastEdit": {
+            ".write": "newData.exists() && $pageId.length <= 64",
+            ".validate": "newData.val() == now"
+          },
+          "migratedFrom": {
+            ".write": "$pageId.length <= 64 && ((!data.exists() && newData.isString() && newData.val().beginsWith('firepad-pending:')) || (data.exists() && data.val().beginsWith('firepad-pending:') && (!newData.exists() || newData.val() == 'firepad')))",
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "$other": { ".validate": false }
+        },
+
+        "presence": {
+          "$cid": {
+            ".write": "$cid.length <= 40 && $pageId.length <= 64",
+            ".validate": "newData.hasChildren(['role', 't'])",
+            "role": { ".validate": "newData.val() == 'teacher' || newData.val() == 'editor' || newData.val() == 'viewer'" },
+            "t": { ".validate": "newData.val() == now" },
+            "$other": { ".validate": false }
+          }
+        },
+
+        "$other": { ".validate": false }
+      }
+    },
+
     "$pageId": {
-      ".read": "$pageId.length <= 64",
+      ".read": "$pageId.length <= 64 && !$pageId.beginsWith('_')",
 
       "history": {
         "$rev": {
-          ".write": "!data.exists() && $pageId.length <= 64",
+          ".write": "!data.exists() && $pageId.length <= 64 && !$pageId.beginsWith('_')",
           ".validate": "newData.hasChildren(['a', 'o']) && newData.child('a').isString() && newData.child('a').val().length <= 64"
         }
       },
 
       "checkpoint": {
-        ".write": "newData.exists() && $pageId.length <= 64",
+        ".write": "newData.exists() && $pageId.length <= 64 && !$pageId.beginsWith('_')",
         ".validate": "newData.hasChildren(['a', 'o', 'id'])"
       },
 
       "users": {
         "$userId": {
-          ".write": "$userId.length <= 64 && $pageId.length <= 64",
+          ".write": "$userId.length <= 64 && $pageId.length <= 64 && !$pageId.beginsWith('_')",
           "color": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{3,6}$/)" }
         }
       },
