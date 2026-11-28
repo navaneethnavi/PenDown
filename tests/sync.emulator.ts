@@ -9,6 +9,7 @@ import { rtdbStore } from '../src/sync/rtdbStore';
 import { migrateIfNeeded } from '../src/migrate/migrate';
 import { yDocToProsemirrorJSON } from 'y-prosemirror';
 import { YProvider, type ProviderOpts } from '../src/sync/provider';
+import { startPresence, type PresenceState } from '../src/presence';
 
 const env = await initializeTestEnvironment({
   projectId: 'pendown-navi',
@@ -87,6 +88,19 @@ check('meta marks it migrated', (await get(ref(a.db, `_v2/${OLD}/meta/migratedFr
 check('old data untouched', (await get(ref(a.db, `${OLD}/history/A1`))).val()?.o?.[1] === ' text');
 check('opening again is plain v2', (await migrateIfNeeded(m1, 'ca')) === 'v2');
 mp.destroy();
+
+// --- presence: live viewer count ---
+const PP = '-Presence' + Date.now().toString(36);
+const seen: PresenceState[] = [];
+const pa = startPresence(a.db, PP, 'cidA', 'editor');
+pa.onChange((s) => seen.push(s));
+const pb = startPresence(b.db, PP, 'cidB', 'viewer');
+check('two people present', await until(() => pa.state().count === 2));
+check('one editor among them', pa.state().editors === 1);
+pb.stop();
+check('count drops when one leaves', await until(() => pa.state().count === 1));
+check('onChange was called', seen.length > 0);
+pa.stop();
 
 for (const x of [a, b, c]) {
   x.provider.destroy();

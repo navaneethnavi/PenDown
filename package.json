@@ -7,7 +7,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --only database --project pendown-navi \"node tests/rules.test.mjs\"",
-    "test:sync": "firebase emulators:exec --only database --project pendown-navi \"npx tsx tests/sync.emulator.ts\""
+    "test:sync": "firebase emulators:exec --only database --project pendown-navi \"npx tsx tests/sync.emulator.ts\"",
+    "dev:emu": "vite --mode emulator",
+    "emulator": "firebase emulators:start --only database --project pendown-navi"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.0",

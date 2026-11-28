@@ -1,0 +1,40 @@
+/* Print / "Save as PDF": just the page, black on white. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+  .no-print,
+  .loading,
+  .pd-editor pre.code-block .copy {
+    display: none !important;
+  }
+  #page {
+    max-width: none;
+    padding: 0;
+  }
+  .pd-editor {
+    min-height: 0;
+  }
+  .pd-editor pre.code-block {
+    background: #f4f4f4;
+    color: #000;
+    border-color: #ccc;
+    break-inside: avoid;
+  }
+  .pd-editor pre.code-block code {
+    white-space: pre-wrap;
+    overflow: visible;
+    padding-inline-end: 0;
+  }
+  .pd-editor a {
+    color: #000;
+  }
+  .pd-editor mark {
+    background: #fff59d;
+  }
+}
