@@ -14,6 +14,12 @@ import { download, exportFileName, toPlainText } from './export/text';
 import { buildHeader } from './ui/header';
 import { buildToolbar } from './ui/toolbar';
 import { applyScheme } from './ui/theme';
+import { onValue, ref, set } from 'firebase/database';
+import { accessFor, type Access, type PageMeta } from './page/access';
+import { claimPage, setLocked, watchMeta } from './page/meta';
+import { hadSession, loadAuth } from './auth/session';
+import type { TeacherUser } from './auth/auth';
+import { buildTeacherMenu, editErrorMessage } from './ui/teacher';
 
 /** Characters Firebase does not allow in a key, plus control characters. */
 const BAD_KEY = /[.$#[\]/\u0000-\u001f\u007f]/;
@@ -44,7 +50,6 @@ async function start(): Promise<void> {
   }
 
   document.title = `${pageId} · PenDown`;
-  if (view) document.body.classList.add('view-mode');
 
   const store = rtdbStore(db, pageId);
   const cid = clientId();
@@ -64,18 +69,24 @@ async function start(): Promise<void> {
     return;
   }
 
-  const presence = startPresence(db, pageId, cid, view ? 'viewer' : 'editor');
+  // Who may edit: page owner/lock (from the database) + who is signed in + ?view.
+  let meta: PageMeta = { owner: null, locked: false };
+  let user: TeacherUser | null = null;
+  let follow = false;
+  let access: Access = accessFor(meta, null, view);
+
+  const presence = startPresence(db, pageId, cid, access.role);
   const doc = new Y.Doc();
   const banner = $('banner');
   let editor: Editor | null = null;
   const provider = new YProvider(doc, store, {
     snapshot,
-    // Compact only when this tab is known to be the only editor (Phase 2: or the teacher).
-    canCompact: () => !view && presence.state().known && presence.state().editors <= 1,
+    // The teacher compacts; otherwise only a tab known to be the only editor.
+    canCompact: () => access.isOwner || (access.editable && presence.state().known && presence.state().editors <= 1),
     onError: (e) => {
       console.error('PenDown: an edit was refused by the server', e);
       editor?.setEditable(false);
-      banner.textContent = 'Your last change could not be saved (it may be too large). Copy your recent text somewhere safe, then reload the page.';
+      banner.textContent = editErrorMessage(access, meta);
       banner.hidden = false;
     },
   });
@@ -88,9 +99,9 @@ async function start(): Promise<void> {
   }
 
   // New pages are not written until someone types (the placeholder invites a title).
-  editor = createEditor({ el: $('editor'), doc, editable: !view });
+  editor = createEditor({ el: $('editor'), doc, editable: access.editable });
   $('loading').hidden = true;
-  if (!view && editor.isEmpty) editor.commands.focus('start');
+  if (access.editable && editor.isEmpty) editor.commands.focus('start');
 
   const header = buildHeader($('top'), $('status'), {
     copyAll: () => copyText(toPlainText(editor.getJSON())),
@@ -103,12 +114,89 @@ async function start(): Promise<void> {
   });
   presence.onChange((s) => header.setCount(s.count));
 
-  if (!view) {
-    const bar = $('toolbar');
-    buildToolbar(bar, editor);
-    bar.hidden = false;
-    keepToolbarAboveKeyboard(bar);
+  const bar = $('toolbar');
+  buildToolbar(bar, editor);
+  keepToolbarAboveKeyboard(bar);
+  const notice = $('notice');
+  const NOTICES: Record<Access['hint'], string> = {
+    '': '',
+    'view-link': '',
+    locked: 'This page is locked by the teacher — view only.',
+    'locked-sign-in': 'This page is locked by the teacher — view only. Teacher? Sign in from the ⋯ menu to edit.',
+  };
+
+  // Sign-in is loaded only when needed (tap "Teacher sign-in", or signed in last time).
+  let auth: typeof import('./auth/auth') | null = null;
+  const ensureAuth = async () => {
+    if (!auth) {
+      auth = await loadAuth();
+      auth.watchUser((u) => {
+        user = u;
+        refresh();
+      });
+    }
+    return auth;
+  };
+
+  const menu = buildTeacherMenu(header.moreSlot, {
+    share: () => header.announce('Share is coming soon'),
+    present: () => header.announce('Presentation mode is coming soon'),
+    signIn: async () => {
+      try {
+        await (await ensureAuth()).signIn();
+      } catch (e) {
+        const code = (e as { code?: string })?.code ?? '';
+        header.announce(auth ? auth.signInErrorMessage(code) : 'Sign-in could not load. Check the connection.');
+      }
+    },
+    signOut: async () => {
+      await (await ensureAuth()).signOut();
+      header.announce('Signed out');
+    },
+    copyId: async () => {
+      if (!user) return;
+      await copyText(user.uid).then(
+        () => header.announce('Your ID is copied'),
+        () => header.announce('Copy failed'),
+      );
+    },
+    claim: async () => {
+      if (!user) return;
+      await claimPage(db, pageId, user.uid).catch(() => header.announce('Could not claim this page'));
+    },
+    setLocked: async (v) => {
+      await setLocked(db, pageId, v).then(
+        () => header.announce(v ? 'Page locked: only you can edit' : 'Page unlocked'),
+        () => header.announce('Could not change the lock'),
+      );
+    },
+    setFollow: async (v) => {
+      await set(ref(db, `_v2/${pageId}/live/follow`), v).catch(() => header.announce('Could not change follow mode'));
+    },
+  });
+
+  function refresh(): void {
+    if (!editor) return;
+    access = accessFor(meta, user?.uid ?? null, view);
+    editor.setEditable(access.editable);
+    bar.hidden = !access.editable;
+    document.body.classList.toggle('view-mode', !access.editable);
+    presence.setRole(access.role);
+    notice.textContent = NOTICES[access.hint];
+    notice.hidden = !notice.textContent;
+    menu.update({ user, meta, access, follow });
   }
+
+  watchMeta(db, pageId, (m) => {
+    meta = m;
+    refresh();
+  });
+  onValue(ref(db, `_v2/${pageId}/live/follow`), (s) => {
+    follow = s.val() === true;
+    refresh();
+  });
+  if (hadSession()) void ensureAuth().catch(() => {});
+  refresh();
 
   // Offline banner (after a short grace period, so a normal page load doesn't flash it).
   let offlineTimer: ReturnType<typeof setTimeout> | undefined;

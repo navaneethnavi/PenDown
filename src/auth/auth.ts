@@ -34,12 +34,24 @@ function theAuth(): Auth {
   return auth;
 }
 
-async function isTeacher(uid: string): Promise<boolean> {
-  try {
-    return (await get(ref(db, `_config/teachers/${uid}`))).val() === true;
-  } catch {
-    return false; // not listed: the rules refuse the read
+/**
+ * Reads the teacher entry, retrying a few times: right after sign-in the
+ * database connection may not have the new sign-in yet, so the first read
+ * can be refused even for a real teacher. A missing entry is simply "no".
+ */
+export async function checkTeacher(read: () => Promise<unknown>, tries = 4, delayMs = 500): Promise<boolean> {
+  for (let i = 0; i < tries; i++) {
+    try {
+      return (await read()) === true;
+    } catch {
+      if (i < tries - 1) await new Promise((r) => setTimeout(r, delayMs));
+    }
   }
+  return false;
+}
+
+function isTeacher(uid: string): Promise<boolean> {
+  return checkTeacher(async () => (await get(ref(db, `_config/teachers/${uid}`))).val());
 }
 
 /** Calls cb with the signed-in user (or null) now and on every change. */

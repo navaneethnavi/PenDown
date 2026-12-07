@@ -23,6 +23,8 @@ export interface PresenceState {
 export interface Presence {
   onChange(cb: (s: PresenceState) => void): void;
   state(): PresenceState;
+  /** Change this tab's role (e.g. after the teacher signs in or the page is locked). */
+  setRole(role: Role): void;
   stop(): void;
 }
 
@@ -36,14 +38,17 @@ export function startPresence(db: Database, pageId: string, clientId: string, ro
   let current: PresenceState = { count: 0, editors: 0, known: false };
   const listeners = new Set<(s: PresenceState) => void>();
   let disc: OnDisconnect | null = null;
+  let currentRole = role;
+  let connected = false;
 
   const offConn = onValue(ref(db, '.info/connected'), (s) => {
-    if (s.val() !== true) return;
+    connected = s.val() === true;
+    if (!connected) return;
     // Register the server-side cleanup first, then announce ourselves (again, after a reconnect).
     disc = onDisconnect(me);
     disc
       .remove()
-      .then(() => set(me, { role, t: serverTimestamp() }))
+      .then(() => set(me, { role: currentRole, t: serverTimestamp() }))
       .catch(() => {});
   });
 
@@ -65,6 +70,11 @@ export function startPresence(db: Database, pageId: string, clientId: string, ro
       cb(current);
     },
     state: () => current,
+    setRole(r) {
+      if (r === currentRole) return;
+      currentRole = r;
+      if (connected) void set(me, { role: r, t: serverTimestamp() }).catch(() => {});
+    },
     stop() {
       offConn();
       offAll();

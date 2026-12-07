@@ -151,10 +151,12 @@ summary {
 #top summary::-webkit-details-marker {
   display: none;
 }
-.export {
+.export,
+.more {
   position: relative;
 }
-.export .menu {
+.export .menu,
+.more .menu {
   position: absolute;
   inset-inline-end: 0;
   top: calc(100% + 4px);
@@ -167,10 +169,37 @@ summary {
   background: var(--bg);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.15);
 }
-#top .export .menu button {
+#top .export .menu button,
+#top .more .menu button {
   border: 0;
   text-align: start;
   background: transparent;
+}
+#top .more .menu button[aria-pressed='true']::after {
+  content: ' ✓';
+}
+.more .menu .note {
+  margin: 0.25rem 0.75rem;
+  max-width: 16rem;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.more .menu hr {
+  width: 100%;
+  margin: 0.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.more-slot {
+  display: contents;
+}
+#top .more summary {
+  font-size: 1.2rem;
+  letter-spacing: 0.05em;
+}
+.banner.notice {
+  background: var(--pressed);
+  color: var(--fg);
 }
 
 /* ---------- toolbar ---------- */

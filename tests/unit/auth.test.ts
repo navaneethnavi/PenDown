@@ -1,7 +1,29 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { hadSession, SESSION_HINT_KEY } from '../../src/auth/session';
-import { signInErrorMessage } from '../../src/auth/auth';
+import { checkTeacher, signInErrorMessage } from '../../src/auth/auth';
+
+describe('checkTeacher', () => {
+  it('retries while the database has not seen the sign-in yet', async () => {
+    let calls = 0;
+    const read = async () => {
+      calls++;
+      if (calls < 3) throw new Error('PERMISSION_DENIED');
+      return true;
+    };
+    expect(await checkTeacher(read, 4, 1)).toBe(true);
+    expect(calls).toBe(3);
+  });
+  it('gives up and says no after the last try', async () => {
+    const read = async () => {
+      throw new Error('PERMISSION_DENIED');
+    };
+    expect(await checkTeacher(read, 3, 1)).toBe(false);
+  });
+  it('is false when the entry is missing', async () => {
+    expect(await checkTeacher(async () => null, 3, 1)).toBe(false);
+  });
+});
 
 afterEach(() => localStorage.clear());
 
