@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { connectDatabaseEmulator, getDatabase, push, ref } from 'firebase/database';
 
 // Public web config (not a secret; access is controlled by database.rules.json).
-const app = initializeApp({
+export const app = initializeApp({
   apiKey: 'AIzaSyCCNIvVBOSAJp5X6MD9hWykPZEzo2Ts_WU',
   authDomain: 'pendown-navi.firebaseapp.com',
   databaseURL: 'https://pendown-navi.firebaseio.com',

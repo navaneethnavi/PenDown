@@ -134,10 +134,10 @@ export function signInErrorMessage(code: string): string;
 ```
 `isTeacher` = `get(ref(db, '_config/teachers/' + uid))` is `true` (allowed by Task 1). Auth emulator when `VITE_DB_EMULATOR === '1'`: `connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })`. Messages for `signInErrorMessage`: `auth/popup-blocked` → "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."; `auth/popup-closed-by-user` and `auth/cancelled-popup-request` → "Sign-in was cancelled."; `auth/unauthorized-domain` → "Sign-in isn't set up for this address yet (Firebase → Authentication → Authorized domains)."; `auth/network-request-failed` → "No connection. Check the internet and try again."; anything else → "Sign-in didn't work. Please try again.".
 
-- [ ] **Step 1: Write failing tests:** the five `signInErrorMessage` cases; `hadSession` true/false and storage-blocked → false; `session.ts does not import firebase/auth` (read the file text, assert it has no `firebase/auth`).
-- [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5:** `npm run build`; check `firebase/auth` code is in a separate chunk (the main chunk's gzip size is still ≤ 256,000 bytes; `grep -l signInWithPopup dist/assets/*.js` names a non-index chunk).
-- [ ] **Step 6:** Commit `phase2: lazy Google sign-in`.
+- [x] **Step 1: Write failing tests:** the five `signInErrorMessage` cases; `hadSession` true/false and storage-blocked → false; `session.ts does not import firebase/auth` (read the file text, assert it has no `firebase/auth`).
+- [x] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 5:** `npm run build`; check `firebase/auth` code is in a separate chunk (the main chunk's gzip size is still ≤ 256,000 bytes; `grep -l signInWithPopup dist/assets/*.js` names a non-index chunk).
+- [x] **Step 6:** Commit `phase2: lazy Google sign-in`.
 
 ### Task 4: Teacher menu, claim/lock, live read-only switching
 
