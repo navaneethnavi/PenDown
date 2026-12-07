@@ -5,7 +5,11 @@
 
     "_config": {
       ".read": false,
-      ".write": false
+      ".write": false,
+      "teachers": {
+        "$uid": { ".read": "auth != null && auth.uid == $uid" }
+      },
+      "public": { ".read": true }
     },
 
     "_v2": {
@@ -14,7 +18,7 @@
 
         "updates": {
           "$k": {
-            ".write": "!data.exists() && newData.exists() && $pageId.length <= 64 && $k.matches(/^-[0-9A-Za-z_-]{19}$/)",
+            ".write": "!data.exists() && newData.exists() && $pageId.length <= 64 && $k.matches(/^-[0-9A-Za-z_-]{19}$/) && (root.child('_v2/' + $pageId + '/meta/locked').val() != true || (auth != null && auth.uid == root.child('_v2/' + $pageId + '/meta/owner').val()))",
             ".validate": "newData.hasChildren(['u', 't'])",
             "u": { ".validate": "newData.isString() && newData.val().length <= 1000000" },
             "t": { ".validate": "newData.val() == now" },
@@ -23,7 +27,7 @@
         },
 
         "snapshot": {
-          ".write": "newData.exists() && $pageId.length <= 64",
+          ".write": "newData.exists() && $pageId.length <= 64 && (root.child('_v2/' + $pageId + '/meta/locked').val() != true || (auth != null && auth.uid == root.child('_v2/' + $pageId + '/meta/owner').val()))",
           ".validate": "newData.hasChildren(['s', 'upTo', 't']) && ((newData.child('upTo').val() == '' && !data.exists()) || (newData.child('upTo').val() != '' && root.child('_v2/' + $pageId + '/updates/' + newData.child('upTo').val()).exists()))",
           "s": { ".validate": "newData.isString() && newData.val().length <= 2000000" },
           "upTo": { ".validate": "newData.isString() && newData.val().length <= 64" },
@@ -37,12 +41,33 @@
             ".validate": "newData.val() == now"
           },
           "lastEdit": {
-            ".write": "newData.exists() && $pageId.length <= 64",
+            ".write": "newData.exists() && $pageId.length <= 64 && (root.child('_v2/' + $pageId + '/meta/locked').val() != true || (auth != null && auth.uid == root.child('_v2/' + $pageId + '/meta/owner').val()))",
             ".validate": "newData.val() == now"
           },
           "migratedFrom": {
             ".write": "$pageId.length <= 64 && ((!data.exists() && newData.isString() && newData.val().beginsWith('firepad-pending:')) || (data.exists() && data.val().beginsWith('firepad-pending:') && (!newData.exists() || (newData.val() == 'firepad' && root.child('_v2/' + $pageId + '/snapshot').exists()))))",
             ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "owner": {
+            ".write": "auth != null && $pageId.length <= 64 && ((!data.exists() && newData.val() == auth.uid && root.child('_config/teachers/' + auth.uid).val() == true) || (data.val() == auth.uid && !newData.exists() && root.child('_v2/' + $pageId + '/meta/locked').val() != true))",
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "locked": {
+            ".write": "auth != null && auth.uid == root.child('_v2/' + $pageId + '/meta/owner').val()",
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": { ".validate": false }
+        },
+
+        "live": {
+          ".write": "auth != null && auth.uid == root.child('_v2/' + $pageId + '/meta/owner').val()",
+          "follow": { ".validate": "newData.isBoolean()" },
+          "scroll": {
+            ".validate": "newData.hasChildren(['i', 'f', 't'])",
+            "i": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "f": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+            "t": { ".validate": "newData.val() == now" },
+            "$other": { ".validate": false }
           },
           "$other": { ".validate": false }
         },
@@ -51,7 +76,7 @@
           "$cid": {
             ".write": "$cid.length <= 40 && $pageId.length <= 64",
             ".validate": "newData.hasChildren(['role', 't'])",
-            "role": { ".validate": "newData.val() == 'teacher' || newData.val() == 'editor' || newData.val() == 'viewer'" },
+            "role": { ".validate": "(newData.val() == 'teacher' && auth != null && auth.uid == root.child('_v2/' + $pageId + '/meta/owner').val()) || newData.val() == 'editor' || newData.val() == 'viewer'" },
             "t": { ".validate": "newData.val() == now" },
             "$other": { ".validate": false }
           }

@@ -211,7 +211,15 @@ reports failures without writing anywhere, so the real data can be checked witho
 - **Optional poll fallback for viewers** (off by default): when the page is locked and presence count
   is ≥ 80, new *viewers* skip the live connection and poll the REST API
   (`GET /_v2/<id>/updates.json?orderBy="$key"&startAt="<last>"`) every 3 s. They don't count toward the
-  100-connection limit and don't write presence (viewer count shows "80+"). Switch: `/_config/pollFallback`.
+  100-connection limit and don't write presence (viewer count shows "80+"). Switch:
+  `/_config/public/pollFallback` (`/_config/public` is the only readable part of `/_config`).
+
+**Login split (confirmed with the user, 2026-12-07):** normal use needs no login — creating pages,
+typing, copying, exporting, `?view` links, Share/QR and presentation mode all work signed out, and
+students never sign in. Sign-in is needed only to claim a page, lock/unlock it, and run follow mode
+(only the owner may move students' screens). A teacher may read their own `/_config/teachers/<uid>`
+entry so the app can tell them whether they are set up. Presence `role: 'teacher'` is allowed only for
+the page owner. Implementation plan: `docs/superpowers/plans/2026-12-07-pendown-v2-phase2.md`.
 
 ### 5.7 Phase 3 — Classroom extras (mergeable)
 

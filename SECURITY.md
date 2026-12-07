@@ -52,11 +52,27 @@ content, which anyone with an unlocked link can change, is never turned into run
 - **Code block language names** are limited to letters, digits and `+#-`.
 - Old images become a link (`[image] https://…`), not an embedded image, and only for `http(s)` addresses.
 
+## Teacher sign-in and locked pages (Phase 2)
+
+- **Who is a teacher** is decided only by `/_config/teachers/<uid>: true`, which can be set only in the Firebase
+  console. Signing in with any other Google account gives no extra rights. A teacher can read their own entry (so the
+  app can say "you're set up"), but nobody can list the teachers.
+- **Claiming a page** (`meta/owner`) is allowed only for a teacher, and only if the page has no owner yet. The owner can
+  give it up again, but not while it is locked.
+- **A locked page** (`meta/locked`, only the owner can switch it) refuses new edits, snapshots and "last edited"
+  updates from everyone except the owner. That is checked by the database, not just hidden in the app, so a `?view`
+  link and a locked page are different things: only the lock protects the text.
+- **Follow mode** (`live`) can only be written by the page owner, so students cannot move each other's screens.
+  The scroll position is checked to be a small number pair, with the server's time.
+- In the "who's here" list, only the page owner can appear as `teacher`.
+- `/_config/public` is the one readable part of `/_config`; it holds only non-secret switches (poll fallback).
+
 ## Known limits
 
-- Anyone who has (or guesses) a page link can still **edit** it, or add text that removes all content. Undo can bring
-  recent text back. Short custom names like `#a` or `#python` are easy to guess, so use the random IDs for anything
-  private. `?view` links only hide the editing tools; they are not a lock. Phase 2 adds teacher sign-in and locked
-  pages, which the database enforces.
+- Anyone who has (or guesses) the link of an **unlocked** page can still **edit** it, or add text that removes all
+  content. Undo can bring recent text back. Short custom names like `#a` or `#python` are easy to guess, so use the
+  random IDs for anything private, and lock pages you teach from. `?view` links only hide the editing tools; they are
+  not a lock.
+- Anyone with a page link can still **read** it, locked or not (students need to).
 - The `apiKey` in `src/firebase.ts` is public by design. It is not a secret.
 - The GitHub Actions workflow uses no secrets.

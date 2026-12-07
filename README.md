@@ -9,8 +9,14 @@ Version 2 uses a Tiptap/ProseMirror editor (native text selection, works well on
 stored in the same free Firebase Realtime Database as before. Old pages are converted automatically the first time
 they are opened; the old data itself is never changed.
 
+**Teacher features (Phase 2).** Everyday use needs no login. From the **⋯** menu anyone can **Share** (links + QR
+code) and **Present** (big text, full screen). The teacher signs in with Google from the same menu to **claim** a page,
+**lock** it (only the teacher can edit; the database enforces this) and turn on **Students follow me** (students'
+screens scroll with the teacher's). Students never sign in.
+
 - Design: [`docs/superpowers/specs/2026-11-28-pendown-v2-design.md`](docs/superpowers/specs/2026-11-28-pendown-v2-design.md)
-- Plan and progress: [`docs/superpowers/plans/2026-11-28-pendown-v2.md`](docs/superpowers/plans/2026-11-28-pendown-v2.md)
+- Plans and progress: [Phase 1](docs/superpowers/plans/2026-11-28-pendown-v2.md),
+  [Phase 2](docs/superpowers/plans/2026-12-07-pendown-v2-phase2.md)
 - Security notes: [`SECURITY.md`](SECURITY.md)
 
 ## Working on it
@@ -24,8 +30,8 @@ Needs Node.js 22+. The database tests also need Java 11+ (on this PC:
 | `npm test` | unit tests (fast, no Java) |
 | `npm run test:rules` | database rules tests on the local emulator |
 | `npm run test:sync` | live-sync and migration tests on the local emulator |
-| `npm run emulator` | start a local test database (port 9000) |
-| `npm run dev:emu` | run the app against that local database (http://localhost:5173/PenDown/) |
+| `npm run emulator` | start a local test database (port 9000) and test sign-in (port 9099) |
+| `npm run dev:emu` | run the app against them (http://localhost:5173/PenDown/) |
 | `npm run dev` | run the app against the **real** database — careful |
 | `npm run build` | production build into `dist/` |
 
@@ -53,3 +59,30 @@ anything typed in v2 meanwhile stays in the database under `/_v2` (not shown by 
 
 Known gap: someone who still has an old-site tab open after the switch could type into the old page; that text would
 not show up in v2.
+
+## Releasing Phase 2 — teacher sign-in (one-time steps, in this order)
+
+1. **Test, then publish the new database rules.** Run `npm run test:rules` (needs Java) and check it ends with
+   "0 failed". Then Firebase console → `pendown-navi` → Realtime Database → Rules → paste `database.rules.json` →
+   **Publish**. Everything keeps working as before: the new rules only add owner/lock checks.
+2. **Turn on Google sign-in:** Firebase console → Authentication → (Get started, if asked) → Sign-in method →
+   **Google** → Enable → choose your support e-mail → Save.
+3. **Allow the site's address:** Authentication → Settings → Authorized domains → **Add domain** →
+   `navaneethnavi.github.io`.
+4. **Merge the Phase 2 pull request** and wait for the "Deploy to GitHub Pages" run to turn green.
+5. **Find your account ID:** on the live site open any page → **⋯** → **Teacher sign-in** → sign in with your Google
+   account (allow the pop-up if the browser asks). The menu says "not a teacher account" → tap **Copy my ID**.
+6. **Make yourself the teacher:** Firebase console → Realtime Database → **Data** → hover the top line → **+** →
+   name `_config`, then inside it `teachers`, then inside that your copied ID with the value `true`
+   (the path is `/_config/teachers/<your ID> = true`).
+7. **Check:** reload the page → **⋯** shows **Claim this page**. Claim it, tap **Lock page**, then open the same page
+   in a private window (signed out): it must be read-only with the "locked by the teacher" note. Try **Students
+   follow me** with a phone on the `?view` link.
+
+**Optional — large-class mode** (only if a class may exceed about 80 people at once): in Data, add
+`/_config/public/pollFallback` with `enabled: true` and `threshold: 80`. Viewers of a locked page that already has
+80+ people then check for updates every 3 seconds instead of holding a live connection (the free plan allows 100).
+Set `enabled: false` (or delete it) to turn it off.
+
+**Rollback:** revert the merge on `master`. The new rules can stay: they only add checks for owners and locks.
+Pages you claimed stay claimed; to free one, delete its `meta/owner` (and `meta/locked`) in the Data tab.

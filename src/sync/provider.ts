@@ -37,6 +37,8 @@ export class YProvider {
   private isReady = false;
   private connected = true;
   private offlineEdits = false;
+  /** An edit was refused by the server; the next send must include everything the server may lack. */
+  private needsResync = false;
   private destroyed = false;
   private unsubs: Array<() => void> = [];
 
@@ -104,14 +106,55 @@ export class YProvider {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     if (!this.pending.length) return;
+    this.touchLastEdit();
+    if (this.needsResync) {
+      // An earlier edit was refused: send everything the server may lack, not just the latest typing,
+      // or other browsers could never place this tab's later edits.
+      this.pending = [];
+      void this.resync();
+      return;
+    }
     const merged = Y.mergeUpdates(this.pending);
     this.pending = [];
-    this.store.pushUpdate(toB64(merged)).catch((e) => this.opts.onError?.(e));
+    this.store.pushUpdate(toB64(merged)).catch((e) => this.refused(e));
+  }
+
+  private touchLastEdit(): void {
     const now = Date.now();
     if (now - this.lastEditAt >= LAST_EDIT_EVERY_MS) {
       this.lastEditAt = now;
       void this.store.touchLastEdit().catch(() => {});
     }
+  }
+
+  private refused(e: unknown): void {
+    this.needsResync = true;
+    this.opts.onError?.(e);
+  }
+
+  /**
+   * If an edit of this tab was refused (page locked, too large…), send everything the
+   * server's newest snapshot doesn't have. Call it when the tab may edit again (e.g. the
+   * page was unlocked); the next allowed edit does the same by itself.
+   */
+  async resync(): Promise<void> {
+    if (!this.needsResync || this.destroyed) return;
+    this.needsResync = false;
+    await this.pushMissing();
+  }
+
+  /** Sends the part of this document that the server's snapshot doesn't hold (duplicates are harmless). */
+  private async pushMissing(): Promise<void> {
+    let sv: Uint8Array | undefined;
+    try {
+      const snap = await this.store.getSnapshot();
+      sv = snap ? Y.encodeStateVectorFromUpdate(fromB64(snap.s)) : undefined;
+    } catch {
+      sv = undefined;
+    }
+    if (this.destroyed) return;
+    const diff = Y.encodeStateAsUpdate(this.doc, sv);
+    if (diff.length > EMPTY_UPDATE) await this.store.pushUpdate(toB64(diff)).catch((e) => this.refused(e));
   }
 
   /**
@@ -123,16 +166,7 @@ export class YProvider {
     this.connected = connected;
     if (!connected || !this.isReady || !this.offlineEdits) return;
     this.offlineEdits = false;
-    let sv: Uint8Array | undefined;
-    try {
-      const snap = await this.store.getSnapshot();
-      sv = snap ? Y.encodeStateVectorFromUpdate(fromB64(snap.s)) : undefined;
-    } catch {
-      sv = undefined;
-    }
-    if (this.destroyed) return;
-    const diff = Y.encodeStateAsUpdate(this.doc, sv);
-    if (diff.length > EMPTY_UPDATE) this.store.pushUpdate(toB64(diff)).catch((e) => this.opts.onError?.(e));
+    await this.pushMissing();
   };
 
   private maybeCompact(): void {

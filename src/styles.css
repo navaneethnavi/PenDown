@@ -151,10 +151,12 @@ summary {
 #top summary::-webkit-details-marker {
   display: none;
 }
-.export {
+.export,
+.more {
   position: relative;
 }
-.export .menu {
+.export .menu,
+.more .menu {
   position: absolute;
   inset-inline-end: 0;
   top: calc(100% + 4px);
@@ -167,10 +169,37 @@ summary {
   background: var(--bg);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.15);
 }
-#top .export .menu button {
+#top .export .menu button,
+#top .more .menu button {
   border: 0;
   text-align: start;
   background: transparent;
+}
+#top .more .menu button[aria-pressed='true']::after {
+  content: ' ✓';
+}
+.more .menu .note {
+  margin: 0.25rem 0.75rem;
+  max-width: 16rem;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.more .menu hr {
+  width: 100%;
+  margin: 0.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.more-slot {
+  display: contents;
+}
+#top .more summary {
+  font-size: 1.2rem;
+  letter-spacing: 0.05em;
+}
+.banner.notice {
+  background: var(--pressed);
+  color: var(--fg);
 }
 
 /* ---------- toolbar ---------- */
@@ -445,4 +474,140 @@ summary {
 /* Read-only (student) view */
 body.view-mode .pd-editor {
   caret-color: transparent;
+}
+
+/* ---------- share window ---------- */
+dialog.share {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--fg);
+}
+dialog.share::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+dialog.share h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+dialog.share .qr {
+  display: block;
+  margin: 0 auto 1rem;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  padding: 0.5rem;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+.share-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.share-label {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 600;
+}
+.share-url {
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  background: var(--code-bg);
+}
+.share-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+dialog.share button {
+  min-block-size: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+dialog.share button.close {
+  display: block;
+  margin-inline-start: auto;
+}
+
+/* ---------- presentation mode ---------- */
+body.presenting #top,
+body.presenting #toolbar,
+body.presenting .banner,
+body.presenting .follow-resume {
+  display: none !important;
+}
+body.presenting #page {
+  max-width: min(1200px, 94vw);
+  padding-top: max(2rem, env(safe-area-inset-top));
+}
+body.presenting .pd-editor {
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  line-height: 1.5;
+}
+body.presenting .pd-editor h1 {
+  font-size: 1.6em;
+}
+body.presenting .pd-editor h2 {
+  font-size: 1.3em;
+}
+body.presenting .pd-editor pre.code-block {
+  font-size: 0.8em;
+}
+.present-exit {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  inset-inline-end: max(0.75rem, env(safe-area-inset-right));
+  z-index: 30;
+  min-block-size: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--fg);
+  font: 0.95rem system-ui, sans-serif;
+  opacity: 0.55;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .present-exit:hover {
+    opacity: 1;
+  }
+}
+.present-exit:focus-visible {
+  opacity: 1;
+}
+
+/* ---------- follow mode ---------- */
+.follow-resume {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 25;
+  width: fit-content;
+  margin: 0 auto;
+  min-block-size: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font: 600 1rem system-ui, sans-serif;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+  cursor: pointer;
 }

@@ -8,8 +8,10 @@ export interface HeaderActions {
 }
 
 export interface Header {
-  setCount(n: number): void;
+  setCount(n: number | string): void;
   announce(msg: string): void;
+  /** Where the "⋯" menu goes (see ui/teacher.ts). */
+  moreSlot: HTMLElement;
 }
 
 /** Top bar: name, live viewer count, Copy all, Export menu, light/dark switch. */
@@ -27,6 +29,7 @@ export function buildHeader(host: HTMLElement, status: HTMLElement, actions: Hea
         <button type="button" data-x="pdf">PDF / Print</button>
       </div>
     </details>
+    <span class="more-slot"></span>
     <button type="button" class="theme" aria-label=""></button>`;
 
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
@@ -81,5 +84,6 @@ export function buildHeader(host: HTMLElement, status: HTMLElement, actions: Hea
   return {
     setCount: (c) => (n.textContent = String(c)),
     announce,
+    moreSlot: host.querySelector<HTMLElement>('.more-slot')!,
   };
 }
