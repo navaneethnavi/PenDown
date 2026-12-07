@@ -1,13 +1,14 @@
 import './styles.css';
 import './print.css';
 import * as Y from 'yjs';
-import { db, newPageId } from './firebase';
+import { db, DB_REST_URL, newPageId } from './firebase';
 import { parseHash } from './pageId';
 import { rtdbStore } from './sync/rtdbStore';
 import type { Snapshot } from './sync/store';
 import type { Editor } from '@tiptap/core';
 import { YProvider } from './sync/provider';
-import { clientId, startPresence } from './presence';
+import { clientId, startPresence, type Presence } from './presence';
+import { decidePoll, pollStore } from './sync/pollStore';
 import { createEditor } from './editor/editor';
 import { copyText } from './editor/clipboard';
 import { download, exportFileName, toPlainText } from './export/text';
@@ -54,7 +55,11 @@ async function start(): Promise<void> {
 
   document.title = `${pageId} · PenDown`;
 
-  const store = rtdbStore(db, pageId);
+  // Very large class on a locked page: poll instead of holding a live connection
+  // (optional, off unless switched on in /_config/public/pollFallback).
+  const pollCheck = await decidePoll(DB_REST_URL, pageId, hadSession());
+  const polling = pollCheck.poll;
+  const store = polling ? pollStore(DB_REST_URL, pageId) : rtdbStore(db, pageId);
   const cid = clientId();
 
   // Old Firepad page? Convert it once (the converter is loaded only when needed).
@@ -73,12 +78,15 @@ async function start(): Promise<void> {
   }
 
   // Who may edit: page owner/lock (from the database) + who is signed in + ?view.
-  let meta: PageMeta = { owner: null, locked: false };
+  let meta: PageMeta = pollCheck.meta;
   let user: TeacherUser | null = null;
   let follow = false;
   let access: Access = accessFor(meta, null, view);
 
-  const presence = startPresence(db, pageId, cid, access.role);
+  // In large-class mode this tab opens no live connection at all, so it is not counted.
+  const presence: Presence = polling
+    ? { onChange: () => {}, state: () => ({ count: 0, editors: 0, known: true }), setRole: () => {}, stop: () => {} }
+    : startPresence(db, pageId, cid, access.role);
   const doc = new Y.Doc();
   const banner = $('banner');
   let editor: Editor | null = null;
@@ -115,7 +123,8 @@ async function start(): Promise<void> {
     },
     print: () => window.print(),
   });
-  presence.onChange((s) => header.setCount(s.count));
+  if (polling) header.setCount('80+');
+  else presence.onChange((s) => header.setCount(s.count));
 
   const bar = $('toolbar');
   buildToolbar(bar, editor);
@@ -192,6 +201,7 @@ async function start(): Promise<void> {
   resumeBtn.addEventListener('click', () => following?.resume());
 
   function updateFollow(): void {
+    if (polling) return; // follow mode needs a live connection
     if (access.isOwner) {
       following?.stop();
       following = null;
@@ -220,14 +230,16 @@ async function start(): Promise<void> {
     updateFollow();
   }
 
-  watchMeta(db, pageId, (m) => {
-    meta = m;
-    refresh();
-  });
-  onValue(ref(db, `_v2/${pageId}/live/follow`), (s) => {
-    follow = s.val() === true;
-    refresh();
-  });
+  if (!polling) {
+    watchMeta(db, pageId, (m) => {
+      meta = m;
+      refresh();
+    });
+    onValue(ref(db, `_v2/${pageId}/live/follow`), (s) => {
+      follow = s.val() === true;
+      refresh();
+    });
+  }
   if (hadSession()) void ensureAuth().catch(() => {});
   refresh();
 

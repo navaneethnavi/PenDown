@@ -8,7 +8,7 @@ export interface HeaderActions {
 }
 
 export interface Header {
-  setCount(n: number): void;
+  setCount(n: number | string): void;
   announce(msg: string): void;
   /** Where the "⋯" menu goes (see ui/teacher.ts). */
   moreSlot: HTMLElement;

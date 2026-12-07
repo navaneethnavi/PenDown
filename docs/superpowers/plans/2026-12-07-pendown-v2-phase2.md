@@ -214,9 +214,9 @@ Blocks = direct children of `.pd-editor`. Leading: on `scroll`, throttle 250 ms,
 **Produces:** `export function pollStore(dbUrl: string, pageId: string, fetchFn?: typeof fetch, everyMs?: number): PageStore;` — read-only: `getSnapshot` = `GET {dbUrl}/_v2/{id}/snapshot.json`; `onUpdates` polls `GET {dbUrl}/_v2/{id}/updates.json?orderBy="$key"&startAt="<last>"` every `everyMs` (default 3000), skips keys already seen; `pushUpdate`/`writeSnapshot`/`touchLastEdit` reject ("read-only"); `onConnected` reports true after a successful poll, false after a failed one. All URL parts encoded with `encodeURIComponent`.
 `main.ts`: only for viewers (`!access.editable`) on a **locked** page, read `_config/public/pollFallback` (`{ enabled: boolean, threshold: number }`, default off); if enabled and the presence count is ≥ `threshold` (default 80) at load, use `pollStore` instead of `rtdbStore`, skip presence, show the count as `80+`.
 
-- [ ] **Step 1: Write failing tests** with a fake `fetch`: snapshot read; first poll returns two updates, second poll returns the last one again plus one new → callback gets exactly the new one; URL contains `orderBy=%22%24key%22` and the encoded `startAt`; writes reject; failed fetch → `onConnected(false)`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5:** Commit `phase2: optional polling for large classes`.
+- [x] **Step 1: Write failing tests** with a fake `fetch`: snapshot read; first poll returns two updates, second poll returns the last one again plus one new → callback gets exactly the new one; URL contains `orderBy=%22%24key%22` and the encoded `startAt`; writes reject; failed fetch → `onConnected(false)`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 5:** Commit `phase2: optional polling for large classes`.
 
 ### Task 9: Release prep
 

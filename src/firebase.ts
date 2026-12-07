@@ -11,9 +11,13 @@ export const app = initializeApp({
 
 export const db = getDatabase(app);
 
-if (import.meta.env.VITE_DB_EMULATOR === '1') {
+const EMULATOR = import.meta.env.VITE_DB_EMULATOR === '1';
+if (EMULATOR) {
   connectDatabaseEmulator(db, '127.0.0.1', 9000);
 }
+
+/** The same database over plain HTTPS (REST), for large-class polling (src/sync/pollStore.ts). */
+export const DB_REST_URL = EMULATOR ? 'http://127.0.0.1:9000?ns=pendown-navi' : 'https://pendown-navi.firebaseio.com';
 
 /** A new random page name (a Firebase push ID). Nothing is written. */
 export function newPageId(): string {
