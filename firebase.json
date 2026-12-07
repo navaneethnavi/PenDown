@@ -1,4 +1,4 @@
 {
   "database": { "rules": "database.rules.json" },
-  "emulators": { "database": { "port": 9000 }, "ui": { "enabled": false } }
+  "emulators": { "database": { "port": 9000 }, "auth": { "port": 9099 }, "ui": { "enabled": false } }
 }

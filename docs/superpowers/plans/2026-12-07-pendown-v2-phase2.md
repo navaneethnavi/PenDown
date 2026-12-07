@@ -78,11 +78,11 @@ Rules to add/change (under `_v2/$pageId` unless stated):
 - `_config/teachers/$uid`: `.read`: `auth != null && auth.uid == $uid` (a teacher can check their own entry; still no listing, no writes).
 - `_config/public`: `.read: true` (holds `pollFallback`, Task 8). Writes stay console-only.
 
-- [ ] **Step 1: Write failing tests** in `tests/rules.test.mjs` using `env.authenticatedContext('teacherUid')`, `env.authenticatedContext('studentUid')` and the existing unauthenticated `db`; seed `_config/teachers/teacherUid = true` with rules disabled. PASS cases: teacher claims an unowned page; teacher locks/unlocks own page; teacher writes `live/scroll {i:3,f:0.5,t:now}` and `live/follow: true`; teacher pushes an update to a locked page; teacher reads own `_config/teachers/teacherUid`; anyone reads `_config/public`; anyone joins presence as `viewer` on a locked page; owner unclaims an unlocked page. FAIL cases: student claims; teacher claims an already-owned page; student locks; unauthenticated pushes an update / writes snapshot / bumps `lastEdit` on a locked page; student writes `live`; student sets presence `role: 'teacher'`; teacher reads another uid's teacher entry; anyone reads `/_config`; owner unclaims while locked; `live/scroll` with `f: 2`.
-- [ ] **Step 2:** `npm run test:rules` → new cases FAIL, the 51 Phase 1 cases still PASS.
-- [ ] **Step 3:** Edit `database.rules.json`.
-- [ ] **Step 4:** `npm run test:rules` → all PASS.
-- [ ] **Step 5:** Add a "Teacher sign-in and locked pages" section to `SECURITY.md`. Commit `phase2: rules for page owner, lock and follow mode`.
+- [x] **Step 1: Write failing tests** in `tests/rules.test.mjs` using `env.authenticatedContext('teacherUid')`, `env.authenticatedContext('studentUid')` and the existing unauthenticated `db`; seed `_config/teachers/teacherUid = true` with rules disabled. PASS cases: teacher claims an unowned page; teacher locks/unlocks own page; teacher writes `live/scroll {i:3,f:0.5,t:now}` and `live/follow: true`; teacher pushes an update to a locked page; teacher reads own `_config/teachers/teacherUid`; anyone reads `_config/public`; anyone joins presence as `viewer` on a locked page; owner unclaims an unlocked page. FAIL cases: student claims; teacher claims an already-owned page; student locks; unauthenticated pushes an update / writes snapshot / bumps `lastEdit` on a locked page; student writes `live`; student sets presence `role: 'teacher'`; teacher reads another uid's teacher entry; anyone reads `/_config`; owner unclaims while locked; `live/scroll` with `f: 2`.
+- [x] **Step 2:** `npm run test:rules` → new cases FAIL, the 51 Phase 1 cases still PASS.
+- [x] **Step 3:** Edit `database.rules.json`.
+- [x] **Step 4:** `npm run test:rules` → all PASS.
+- [x] **Step 5:** Add a "Teacher sign-in and locked pages" section to `SECURITY.md`. Commit `phase2: rules for page owner, lock and follow mode`.
 
 ### Task 2: Page access logic and page meta
 

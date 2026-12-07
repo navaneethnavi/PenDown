@@ -79,5 +79,54 @@ await t('v2: undo a finished migration', assertFails(remove(ref(db, V + '/meta/m
 await t('v2: steal migration lock', assertFails(set(ref(db, '_v2/other/meta/migratedFrom'), 'firepad')));
 await t('v2: delete whole v2 page', assertFails(remove(ref(db, V))));
 await t('v2: old-style write to a _ page', assertFails(set(ref(db, '_x/history/A0'), { a: 'u', o: ['x'], t: 1 })));
+
+console.log('-- Phase 2: teacher sign-in, claim, lock, follow --');
+const NS = 'http://127.0.0.1:9000?ns=pendown-navi';
+const teacher = env.authenticatedContext('teacherUid').database(NS);
+const student = env.authenticatedContext('studentUid').database(NS);
+const L = '_v2/lock-test';
+await env.withSecurityRulesDisabled(async (c) => {
+  const a = c.database(NS);
+  await set(ref(a, '_config/teachers/teacherUid'), true);
+  await set(ref(a, '_config/public/pollFallback'), { enabled: false, threshold: 80 });
+  await set(ref(a, '_v2/owned-by-other/meta/owner'), 'otherUid');
+});
+
+await t('p2: student cannot claim a page', assertFails(set(ref(student, L + '/meta/owner'), 'studentUid')));
+await t('p2: teacher claims an unowned page', assertSucceeds(set(ref(teacher, L + '/meta/owner'), 'teacherUid')));
+await t('p2: teacher cannot claim a page owned by someone else', assertFails(set(ref(teacher, '_v2/owned-by-other/meta/owner'), 'teacherUid')));
+await t('p2: student cannot lock the page', assertFails(set(ref(student, L + '/meta/locked'), true)));
+await t('p2: teacher locks own page', assertSucceeds(set(ref(teacher, L + '/meta/locked'), true)));
+await t('p2: owner cannot unclaim while locked', assertFails(remove(ref(teacher, L + '/meta/owner'))));
+
+const tUp = push(ref(teacher, L + '/updates'), { u: 'AAE=', t: ts() });
+await t('p2: teacher types on own locked page', assertSucceeds(tUp));
+await t('p2: signed-out visitor cannot type on a locked page', assertFails(push(ref(db, L + '/updates'), { u: 'AAE=', t: ts() })));
+await t('p2: signed-in student cannot type on a locked page', assertFails(push(ref(student, L + '/updates'), { u: 'AAE=', t: ts() })));
+await t('p2: visitor cannot write a snapshot on a locked page', assertFails(set(ref(db, L + '/snapshot'), { s: 'AA==', upTo: tUp.key, t: ts() })));
+await t('p2: visitor cannot bump lastEdit on a locked page', assertFails(set(ref(db, L + '/meta/lastEdit'), ts())));
+await t('p2: teacher writes a snapshot on own locked page', assertSucceeds(set(ref(teacher, L + '/snapshot'), { s: 'AA==', upTo: tUp.key, t: ts() })));
+
+await t('p2: teacher turns on follow mode', assertSucceeds(set(ref(teacher, L + '/live/follow'), true)));
+await t('p2: teacher writes scroll position', assertSucceeds(set(ref(teacher, L + '/live/scroll'), { i: 3, f: 0.5, t: ts() })));
+await t('p2: scroll fraction out of range', assertFails(set(ref(teacher, L + '/live/scroll'), { i: 3, f: 2, t: ts() })));
+await t('p2: student cannot move everyone\'s screen', assertFails(set(ref(student, L + '/live/scroll'), { i: 0, f: 0, t: ts() })));
+await t('p2: visitor cannot turn on follow mode', assertFails(set(ref(db, L + '/live/follow'), true)));
+await t('p2: anyone can read live', assertSucceeds(get(ref(db, L + '/live'))));
+
+await t('p2: visitor joins presence on a locked page', assertSucceeds(set(ref(db, L + '/presence/v1'), { role: 'viewer', t: ts() })));
+await t('p2: owner joins presence as teacher', assertSucceeds(set(ref(teacher, L + '/presence/t1'), { role: 'teacher', t: ts() })));
+await t('p2: student cannot claim the teacher role', assertFails(set(ref(student, L + '/presence/s1'), { role: 'teacher', t: ts() })));
+await t('p2: visitor cannot claim the teacher role', assertFails(set(ref(db, L + '/presence/x1'), { role: 'teacher', t: ts() })));
+
+await t('p2: teacher reads own teacher entry', assertSucceeds(get(ref(teacher, '_config/teachers/teacherUid'))));
+await t('p2: teacher cannot read another teacher entry', assertFails(get(ref(teacher, '_config/teachers/otherUid'))));
+await t('p2: student cannot list teachers', assertFails(get(ref(student, '_config/teachers'))));
+await t('p2: anyone reads the public config', assertSucceeds(get(ref(db, '_config/public'))));
+await t('p2: nobody writes the public config', assertFails(set(ref(teacher, '_config/public/pollFallback'), { enabled: true, threshold: 1 })));
+
+await t('p2: teacher unlocks own page', assertSucceeds(set(ref(teacher, L + '/meta/locked'), false)));
+await t('p2: visitor types again once unlocked', assertSucceeds(push(ref(db, L + '/updates'), { u: 'AAE=', t: ts() })));
+await t('p2: owner unclaims an unlocked page', assertSucceeds(remove(ref(teacher, L + '/meta/owner'))));
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup(); process.exit(fail ? 1 : 0);
