@@ -173,11 +173,11 @@ export function stopTimer(db: Database, pageId: string): Promise<void>;
 ```
 `startPoll`: one `update` on `class` with the new `poll` (id = `push(ref(db, '_v2')).key`, options keyed `a..` in order, `open: true`, `t: serverTimestamp()`) and `votes: null`; rejects with the `checkPollDraft` error if the draft is invalid. `clearPoll`: `poll: null, votes: null`. `setHandsOpen(false)`: `{open:false, list:null}` in one update. `raiseHand`: register `onDisconnect(ref).remove()` first, then `set` (`t: serverTimestamp()`); `lowerHand`: `remove` then cancel the onDisconnect. `askQuestion`: one `update` on `class/qa` writing `items/<pushKey>` and `last/<sid> = {t, q: pushKey}`. `startTimer`: `minutes` must be an integer 1..180 (else reject), writes `{start: serverTimestamp(), ms: minutes * 60000}`. `stopTimer` / `clearHands` / `markQuestion(null)`: remove.
 
-- [ ] **Step 1: Write the failing emulator test** (`tests/sync.emulator.ts`, section "class tools"): seed `_config/teachers/teacherUid` with rules disabled; teacher context claims + locks a fresh page; `startPoll(teacherDb, page, '2+2?', ['3','4'])`; two unauthenticated browsers `vote` (`'b'` and `'b'`), a third `watchClass` sees `pollCounts` `b: 2` within 3 s; `askQuestion` from one browser succeeds and the same sid's second ask within 30 s rejects; `raiseHand` then that browser `goOffline` → the watcher's `hands` becomes empty (onDisconnect); `setLocked(false)` → `vote` rejects.
-- [ ] **Step 2:** `npm run test:sync` → FAIL (module missing).
-- [ ] **Step 3:** Implement `classDb.ts`.
-- [ ] **Step 4:** `npm run test:sync` → all PASS (Phase 1/2 cases too).
-- [ ] **Step 5:** Commit `phase3: class database calls`.
+- [x] **Step 1: Write the failing emulator test** (`tests/sync.emulator.ts`, section "class tools"): seed `_config/teachers/teacherUid` with rules disabled; teacher context claims + locks a fresh page; `startPoll(teacherDb, page, '2+2?', ['3','4'])`; two unauthenticated browsers `vote` (`'b'` and `'b'`), a third `watchClass` sees `pollCounts` `b: 2` within 3 s; `askQuestion` from one browser succeeds and the same sid's second ask within 30 s rejects; `raiseHand` then that browser `goOffline` → the watcher's `hands` becomes empty (onDisconnect); `setLocked(false)` → `vote` rejects.
+- [x] **Step 2:** `npm run test:sync` → FAIL (module missing).
+- [x] **Step 3:** Implement `classDb.ts`.
+- [x] **Step 4:** `npm run test:sync` → all PASS (Phase 1/2 cases too).
+- [x] **Step 5:** Commit `phase3: class database calls`.
 
 ### Task 4: Student dock (and projector display)
 
