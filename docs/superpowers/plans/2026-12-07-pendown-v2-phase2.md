@@ -110,10 +110,10 @@ Rules for `accessFor`, first match wins:
 3. `?view` → `editable: false`, role `viewer`, hint `view-link`.
 4. Otherwise → `editable: true`, role `editor`, hint `''`.
 
-- [ ] **Step 1: Write failing tests** (`access.test.ts`): `unlocked page, anyone edits`; `view link is read-only`; `locked page, student read-only` (hint `locked-sign-in` when signed out, `locked` when signed in as someone else); `owner edits own locked page`; `owner signed out sees locked-sign-in`; `owner's own ?view tab is read-only but keeps role teacher`; `signed-in non-owner on unlocked page is editor`.
-- [ ] **Step 2–4:** FAIL → implement `access.ts` → PASS.
-- [ ] **Step 5:** Emulator test (`tests/sync.emulator.ts`): with `env.authenticatedContext('teacherUid').database()` call `claimPage` then `setLocked(true)`; a `watchMeta` listener on an unauthenticated db sees `{owner:'teacherUid', locked:true}`; an unauthenticated `pushUpdate` to that page rejects. Seed the teacher entry with rules disabled. `npm run test:sync` → PASS.
-- [ ] **Step 6:** Commit `phase2: page access rules in the client`.
+- [x] **Step 1: Write failing tests** (`access.test.ts`): `unlocked page, anyone edits`; `view link is read-only`; `locked page, student read-only` (hint `locked-sign-in` when signed out, `locked` when signed in as someone else); `owner edits own locked page`; `owner signed out sees locked-sign-in`; `owner's own ?view tab is read-only but keeps role teacher`; `signed-in non-owner on unlocked page is editor`.
+- [x] **Step 2–4:** FAIL → implement `access.ts` → PASS.
+- [x] **Step 5:** Emulator test (`tests/sync.emulator.ts`): with `env.authenticatedContext('teacherUid').database()` call `claimPage` then `setLocked(true)`; a `watchMeta` listener on an unauthenticated db sees `{owner:'teacherUid', locked:true}`; an unauthenticated `pushUpdate` to that page rejects. Seed the teacher entry with rules disabled. `npm run test:sync` → PASS.
+- [x] **Step 6:** Commit `phase2: page access rules in the client`.
 
 ### Task 3: Lazy Google sign-in
 

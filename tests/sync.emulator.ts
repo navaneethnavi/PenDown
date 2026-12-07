@@ -10,6 +10,8 @@ import { migrateIfNeeded } from '../src/migrate/migrate';
 import { yDocToProsemirrorJSON } from 'y-prosemirror';
 import { YProvider, type ProviderOpts } from '../src/sync/provider';
 import { startPresence, type PresenceState } from '../src/presence';
+import { claimPage, setLocked, watchMeta } from '../src/page/meta';
+import type { PageMeta } from '../src/page/access';
 
 const env = await initializeTestEnvironment({
   projectId: 'pendown-navi',
@@ -101,6 +103,27 @@ pb.stop();
 check('count drops when one leaves', await until(() => pa.state().count === 1));
 check('onChange was called', seen.length > 0);
 pa.stop();
+
+// --- Phase 2: claim and lock, seen by others; locked page refuses visitors' edits ---
+const LP = '-LockPage' + Date.now().toString(36);
+const NS = 'http://127.0.0.1:9000?ns=pendown-navi';
+await env.withSecurityRulesDisabled((ctx) => set(ref(ctx.database(NS), '_config/teachers/teacherUid'), true));
+const teacherDb = env.authenticatedContext('teacherUid').database(NS) as unknown as Parameters<typeof claimPage>[0];
+const metas: PageMeta[] = [];
+const offMeta = watchMeta(a.db, LP, (m) => metas.push(m));
+check('meta starts empty', await until(() => metas.length > 0 && metas[metas.length - 1].owner === null && !metas[metas.length - 1].locked));
+await claimPage(teacherDb, LP, 'teacherUid');
+await setLocked(teacherDb, LP, true);
+check('others see the page claimed and locked', await until(() => {
+  const m = metas[metas.length - 1];
+  return m.owner === 'teacherUid' && m.locked;
+}));
+let refused = false;
+await rtdbStore(a.db, LP).pushUpdate('AAE=').catch(() => (refused = true));
+check("a visitor's edit is refused on a locked page", refused);
+await setLocked(teacherDb, LP, false);
+check('others see it unlocked', await until(() => metas[metas.length - 1].locked === false));
+offMeta();
 
 for (const x of [a, b, c]) {
   x.provider.destroy();
