@@ -30,7 +30,7 @@ afterEach(() => localStorage.clear());
 describe('signInErrorMessage', () => {
   it('explains a blocked pop-up', () => {
     expect(signInErrorMessage('auth/popup-blocked')).toBe(
-      'Your browser blocked the sign-in window. Allow pop-ups for this site, then try again.',
+      'Your browser blocked the sign-in window. Tap Teacher sign-in again; if it is still blocked, allow pop-ups for this site.',
     );
   });
   it('treats a closed pop-up as cancelled', () => {

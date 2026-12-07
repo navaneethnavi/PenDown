@@ -18,8 +18,15 @@ function restUrl(dbUrl: string, path: string, params: Record<string, string> = {
   return url.toString();
 }
 
+const REQUEST_TIMEOUT_MS = 3000;
+
 async function getJson(fetchFn: typeof fetch, url: string): Promise<unknown> {
-  const res = await fetchFn(url);
+  // A stalled network must not hold up page load (or a poll) for ever.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timeout')), REQUEST_TIMEOUT_MS);
+  });
+  const res = await Promise.race([fetchFn(url), timeout]).finally(() => clearTimeout(timer));
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }

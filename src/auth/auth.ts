@@ -56,10 +56,14 @@ function isTeacher(uid: string): Promise<boolean> {
 
 /** Calls cb with the signed-in user (or null) now and on every change. */
 export function watchUser(cb: (u: TeacherUser | null) => void): () => void {
+  let latest = 0;
   return onAuthStateChanged(theAuth(), async (u) => {
+    const mine = ++latest;
     setSessionHint(u !== null);
     if (!u) return cb(null);
-    cb({ uid: u.uid, name: u.displayName || u.email || 'Google account', isTeacher: await isTeacher(u.uid) });
+    const teacher = await isTeacher(u.uid);
+    if (mine !== latest) return; // signed out (or in again) while checking: a newer answer wins
+    cb({ uid: u.uid, name: u.displayName || u.email || 'Google account', isTeacher: teacher });
   });
 }
 
@@ -78,7 +82,7 @@ export async function signOut(): Promise<void> {
 export function signInErrorMessage(code: string): string {
   switch (code) {
     case 'auth/popup-blocked':
-      return 'Your browser blocked the sign-in window. Allow pop-ups for this site, then try again.';
+      return 'Your browser blocked the sign-in window. Tap Teacher sign-in again; if it is still blocked, allow pop-ups for this site.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return 'Sign-in was cancelled.';

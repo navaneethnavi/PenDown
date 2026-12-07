@@ -46,8 +46,11 @@ function layout(editorEl: HTMLElement): { tops: number[]; heights: number[] } {
 const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 const LEAD_EVERY_MS = 250;
 
-/** Teacher: publish where they are, at most 4 times a second. Returns a stop function. */
-export function startLeading(db: Database, pageId: string, editorEl: HTMLElement): () => void {
+/**
+ * Teacher: publish where they are, at most 4 times a second. Sends at once only if
+ * `sendNow` (follow was just turned on in this tab). Returns a stop function.
+ */
+export function startLeading(db: Database, pageId: string, editorEl: HTMLElement, sendNow = false): () => void {
   const target = ref(db, `_v2/${pageId}/live/scroll`);
   let last = '';
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -65,7 +68,8 @@ export function startLeading(db: Database, pageId: string, editorEl: HTMLElement
     if (!timer) timer = setTimeout(send, LEAD_EVERY_MS);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
-  send();
+  // Opening another tab of the page (e.g. the projector) must not move the whole class.
+  if (sendNow) send();
   return () => {
     window.removeEventListener('scroll', onScroll);
     if (timer) clearTimeout(timer);

@@ -60,6 +60,8 @@ export class MemoryServer {
   getSnapshotCalls = 0;
   /** Same limit as the database rules. */
   maxUpdateLen = 1_000_000;
+  /** Test switch: refuse every new update, as a locked page does for non-owners. */
+  refusePushes = false;
   legacy: LegacyPage | null = null;
   meta: { migratedFrom?: string; created?: number } = {};
   readonly stores = new Set<MemoryStore>();
@@ -138,6 +140,7 @@ export class MemoryStore implements PageStore {
 
   async pushUpdate(u: string): Promise<string> {
     if (u.length > this.server.maxUpdateLen) throw new Error('PERMISSION_DENIED: update too large');
+    if (this.server.refusePushes) throw new Error('PERMISSION_DENIED: page is locked');
     const rec = { key: this.server.nextKey(), u };
     this.server.pushCount++;
     if (this.online) this.server.receive(rec);

@@ -82,18 +82,22 @@ async function start(): Promise<void> {
   let user: TeacherUser | null = null;
   let follow = false;
   let access: Access = accessFor(meta, null, view);
+  // Read-only until the page's owner/lock state has arrived (a locked page must not flash editable).
+  let metaKnown = polling;
+  const canEdit = () => access.editable && metaKnown;
+  let leadNow = false; // this tab just turned follow mode on: send its position at once
 
   // In large-class mode this tab opens no live connection at all, so it is not counted.
   const presence: Presence = polling
     ? { onChange: () => {}, state: () => ({ count: 0, editors: 0, known: true }), setRole: () => {}, stop: () => {} }
-    : startPresence(db, pageId, cid, access.role);
+    : startPresence(db, pageId, cid, 'viewer');
   const doc = new Y.Doc();
   const banner = $('banner');
   let editor: Editor | null = null;
   const provider = new YProvider(doc, store, {
     snapshot,
     // The teacher compacts; otherwise only a tab known to be the only editor.
-    canCompact: () => access.isOwner || (access.editable && presence.state().known && presence.state().editors <= 1),
+    canCompact: () => canEdit() && (access.isOwner || (presence.state().known && presence.state().editors <= 1)),
     onError: (e) => {
       console.error('PenDown: an edit was refused by the server', e);
       editor?.setEditable(false);
@@ -110,9 +114,9 @@ async function start(): Promise<void> {
   }
 
   // New pages are not written until someone types (the placeholder invites a title).
-  editor = createEditor({ el: $('editor'), doc, editable: access.editable });
+  editor = createEditor({ el: $('editor'), doc, editable: canEdit() });
   $('loading').hidden = true;
-  if (access.editable && editor.isEmpty) editor.commands.focus('start');
+  if (canEdit() && editor.isEmpty) editor.commands.focus('start');
 
   const header = buildHeader($('top'), $('status'), {
     copyAll: () => copyText(toPlainText(editor.getJSON())),
@@ -143,6 +147,8 @@ async function start(): Promise<void> {
     if (!auth) {
       auth = await loadAuth();
       auth.watchUser((u) => {
+        // A large-class (polling) tab has no live connection: reload so the signed-in teacher gets one.
+        if (polling && u) return location.reload();
         user = u;
         refresh();
       });
@@ -183,11 +189,16 @@ async function start(): Promise<void> {
       );
     },
     setFollow: async (v) => {
+      if (v) leadNow = true;
       await set(ref(db, `_v2/${pageId}/live/follow`), v).catch(() => header.announce('Could not change follow mode'));
     },
   });
 
-  // Follow mode: the owner's tabs lead (while it is on); everyone else's tabs follow.
+  // Start downloading sign-in as soon as the ⋯ menu opens, so tapping "Teacher sign-in" opens the
+  // pop-up straight away (Safari blocks pop-ups that open too long after the tap).
+  header.moreSlot.querySelector('details')?.addEventListener('toggle', () => void loadAuth().catch(() => {}));
+
+  // Follow mode: the owner's editing tabs lead (while it is on); read-only students follow.
   const editorEl = $('editor').querySelector<HTMLElement>('.pd-editor') ?? $('editor');
   const pid: string = pageId;
   const resumeBtn = document.createElement('button');
@@ -202,29 +213,38 @@ async function start(): Promise<void> {
 
   function updateFollow(): void {
     if (polling) return; // follow mode needs a live connection
-    if (access.isOwner) {
-      following?.stop();
+    const leads = access.isOwner && canEdit(); // the teacher's own ?view (projector) tab neither leads nor follows
+    const follows = !access.isOwner && metaKnown && !access.editable; // only read-only students follow
+    if (!follows && following) {
+      following.stop();
       following = null;
-      if (follow && !stopLeading) stopLeading = startLeading(db, pid, editorEl);
-      if (!follow && stopLeading) {
-        stopLeading();
-        stopLeading = null;
-      }
-    } else {
-      stopLeading?.();
-      stopLeading = null;
-      following ??= startFollowing(db, pid, editorEl, { showResume: (v) => (resumeBtn.hidden = !v) });
     }
+    if ((!leads || !follow) && stopLeading) {
+      stopLeading();
+      stopLeading = null;
+    }
+    if (leads && follow && !stopLeading) {
+      stopLeading = startLeading(db, pid, editorEl, leadNow);
+      leadNow = false;
+    }
+    if (follows) following ??= startFollowing(db, pid, editorEl, { showResume: (v) => (resumeBtn.hidden = !v) });
   }
 
   function refresh(): void {
     if (!editor) return;
+    const wasEditable = editor.isEditable;
     access = accessFor(meta, user?.uid ?? null, view);
-    editor.setEditable(access.editable);
-    bar.hidden = !access.editable;
-    document.body.classList.toggle('view-mode', !access.editable);
-    presence.setRole(access.role);
-    notice.textContent = NOTICES[access.hint];
+    const editable = canEdit();
+    editor.setEditable(editable);
+    bar.hidden = !editable;
+    document.body.classList.toggle('view-mode', !editable);
+    presence.setRole(metaKnown ? access.role : 'viewer');
+    if (editable && !wasEditable) {
+      // Allowed to edit again (e.g. unlocked): send any edit that was refused meanwhile.
+      void provider.resync();
+      banner.hidden = true;
+    }
+    notice.textContent = metaKnown ? NOTICES[access.hint] : '';
     notice.hidden = !notice.textContent;
     menu.update({ user, meta, access, follow });
     updateFollow();
@@ -233,6 +253,7 @@ async function start(): Promise<void> {
   if (!polling) {
     watchMeta(db, pageId, (m) => {
       meta = m;
+      metaKnown = true;
       refresh();
     });
     onValue(ref(db, `_v2/${pageId}/live/follow`), (s) => {

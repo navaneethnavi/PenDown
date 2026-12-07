@@ -222,7 +222,7 @@ Blocks = direct children of `.pd-editor`. Leading: on `scroll`, throttle 250 ms,
 
 **Files:** Modify `README.md` (Phase 2 release checklist), `SECURITY.md`, this plan (ticks).
 
-- [ ] **Step 1:** Run everything: `npm test`, `npm run test:rules`, `npm run test:sync`, `npx tsc --noEmit`, `npm run build` → all pass; main chunk gzip ≤ 256,000 bytes; `firebase/auth` and QR code only in lazy chunks.
-- [ ] **Step 2:** README "Releasing Phase 2" — user steps in order: (1) `npm run test:rules` → "0 failed", publish `database.rules.json`; (2) Firebase console → Authentication → Sign-in method → enable **Google**; (3) Authentication → Settings → Authorized domains → add `navaneethnavi.github.io`; (4) merge the PR, wait for the deploy; (5) on the live site sign in from ⋯ → **Copy my ID**; (6) Realtime Database → Data → add `_config` → `teachers` → `<your ID>: true`; (7) reload, **Claim this page**, **Lock**, check a student tab. Rollback: revert the merge; rules can stay (they only add checks).
-- [ ] **Step 3:** Final whole-branch review (fresh reviewer, most capable model), fix Critical/Important with a failing test first, as in Phase 1.
-- [ ] **Step 4:** Commit `phase2: release notes`. **Stop and ask the user** before pushing `phase2` or opening the PR.
+- [x] **Step 1:** Run everything: `npm test`, `npm run test:rules`, `npm run test:sync`, `npx tsc --noEmit`, `npm run build` → all pass; main chunk gzip ≤ 256,000 bytes; `firebase/auth` and QR code only in lazy chunks.
+- [x] **Step 2:** README "Releasing Phase 2" — user steps in order: (1) `npm run test:rules` → "0 failed", publish `database.rules.json`; (2) Firebase console → Authentication → Sign-in method → enable **Google**; (3) Authentication → Settings → Authorized domains → add `navaneethnavi.github.io`; (4) merge the PR, wait for the deploy; (5) on the live site sign in from ⋯ → **Copy my ID**; (6) Realtime Database → Data → add `_config` → `teachers` → `<your ID>: true`; (7) reload, **Claim this page**, **Lock**, check a student tab. Rollback: revert the merge; rules can stay (they only add checks).
+- [x] **Step 3:** Final whole-branch review (fresh reviewer, most capable model), fix Critical/Important with a failing test first, as in Phase 1.
+- [x] **Step 4:** Commit `phase2: release notes`. **Stop and ask the user** before pushing `phase2` or opening the PR.
