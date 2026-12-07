@@ -795,3 +795,71 @@ body.presenting .class-timer {
     display: none !important;
   }
 }
+
+/* ---------- teacher class dock ---------- */
+.class-teacher .class-body {
+  padding-top: 0.5rem;
+}
+.class-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.class-btn {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.class-btn[aria-pressed='true'] {
+  background: var(--pressed);
+  border-color: var(--accent);
+}
+.poll-q-input,
+.poll-opt-input,
+.timer-mins {
+  box-sizing: border-box;
+  min-height: 44px;
+  margin-bottom: 0.4rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+.poll-q-input,
+.poll-opt-input {
+  display: block;
+  width: 100%;
+}
+.timer-mins {
+  width: 6rem;
+  margin-bottom: 0;
+}
+.poll-form[hidden],
+.poll-live[hidden],
+.timer-run[hidden],
+.class-btn[hidden] {
+  display: none;
+}
+.poll-live .poll-text {
+  flex: 1 1 100%;
+}
+.hand-list {
+  margin: 0.4rem 0;
+  padding-inline-start: 1.5rem;
+}
+.qa-item .class-btn {
+  margin-inline-start: 0.4rem;
+  min-height: 36px;
+}
+.qa-hidden {
+  margin-top: 0.4rem;
+}

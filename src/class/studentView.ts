@@ -39,13 +39,13 @@ export function refusedMessage(action: 'vote' | 'hand' | 'ask'): string {
     : 'The teacher has closed this — your answer was not sent.';
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
 }
-function button(label: string, cls?: string): HTMLButtonElement {
+export function button(label: string, cls?: string): HTMLButtonElement {
   const b = el('button', cls, label);
   b.type = 'button';
   return b;

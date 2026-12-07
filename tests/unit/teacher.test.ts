@@ -11,6 +11,7 @@ const actions = (): TeacherMenuActions => ({
   claim: vi.fn(async () => {}),
   setLocked: vi.fn(async () => {}),
   setFollow: vi.fn(async () => {}),
+  classTools: vi.fn(),
 });
 
 const teacher = { uid: 'T', name: 'Teacher', isTeacher: true };
@@ -83,5 +84,27 @@ describe('editErrorMessage', () => {
   });
   it('keeps the size message otherwise', () => {
     expect(editErrorMessage(accessFor(unowned, null, false), unowned)).toMatch(/could not be saved \(it may be too large\)/);
+  });
+});
+
+describe('Class tools menu item', () => {
+  it('owner sees Class tools… between Students follow me and Sign out', () => {
+    const a = actions();
+    const m = buildTeacherMenu(host, a);
+    m.update({ user: teacher, meta: mine, access: accessFor(mine, 'T', false), follow: false });
+    const list = items();
+    expect(list.indexOf('Class tools…')).toBe(list.indexOf('Students follow me') + 1);
+    expect(list.indexOf('Sign out')).toBe(list.indexOf('Class tools…') + 1);
+    Array.from(host.querySelectorAll('button')).find((b) => b.textContent === 'Class tools…')!.click();
+    expect(a.classTools).toHaveBeenCalled();
+  });
+
+  it('non-owners do not see it', () => {
+    const m = buildTeacherMenu(host, actions());
+    m.update({ user: student, meta: mine, access: accessFor(mine, 'S', false), follow: false });
+    expect(items()).not.toContain('Class tools…');
+    const other = { owner: 'X', locked: false };
+    m.update({ user: teacher, meta: other, access: accessFor(other, 'T', false), follow: false });
+    expect(items()).not.toContain('Class tools…');
   });
 });

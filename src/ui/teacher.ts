@@ -24,6 +24,7 @@ export interface TeacherMenuActions {
   claim(): Promise<void>;
   setLocked(v: boolean): Promise<void>;
   setFollow(v: boolean): Promise<void>;
+  classTools(): void;
 }
 
 /** Message shown when the server refuses one of this tab's edits. */
@@ -97,6 +98,7 @@ export function buildTeacherMenu(host: HTMLElement, actions: TeacherMenuActions)
     } else if (s.access.isOwner) {
       button('Lock page', () => void actions.setLocked(!s.meta.locked), s.meta.locked);
       button('Students follow me', () => void actions.setFollow(!s.follow), s.follow);
+      button('Class tools…', () => actions.classTools());
     } else {
       note('Owned by another teacher.');
     }

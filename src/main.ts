@@ -159,6 +159,7 @@ async function start(): Promise<void> {
   const menu = buildTeacherMenu(header.moreSlot, {
     share: () => void openShareDialog(shareLinks(location, pageId), meta.locked),
     present: () => enterPresentation(),
+    classTools: () => {}, // wired to the teacher dock in Task 6
     signIn: async () => {
       try {
         await (await ensureAuth()).signIn();
