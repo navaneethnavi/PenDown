@@ -544,3 +544,51 @@ dialog.share button.close {
   display: block;
   margin-inline-start: auto;
 }
+
+/* ---------- presentation mode ---------- */
+body.presenting #top,
+body.presenting #toolbar,
+body.presenting .banner,
+body.presenting .follow-resume {
+  display: none !important;
+}
+body.presenting #page {
+  max-width: min(1200px, 94vw);
+  padding-top: max(2rem, env(safe-area-inset-top));
+}
+body.presenting .pd-editor {
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  line-height: 1.5;
+}
+body.presenting .pd-editor h1 {
+  font-size: 1.6em;
+}
+body.presenting .pd-editor h2 {
+  font-size: 1.3em;
+}
+body.presenting .pd-editor pre.code-block {
+  font-size: 0.8em;
+}
+.present-exit {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  inset-inline-end: max(0.75rem, env(safe-area-inset-right));
+  z-index: 30;
+  min-block-size: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--fg);
+  font: 0.95rem system-ui, sans-serif;
+  opacity: 0.55;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .present-exit:hover {
+    opacity: 1;
+  }
+}
+.present-exit:focus-visible {
+  opacity: 1;
+}

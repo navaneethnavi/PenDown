@@ -184,9 +184,9 @@ export function openShareDialog(links: { view: string; edit: string }, locked: b
 **Produces:** `export function enterPresentation(): void; export function exitPresentation(): void; export function isPresenting(): boolean;`
 Behaviour: adds `presenting` class on `<body>`; CSS: editor font-size `clamp(1.4rem, 2.6vw, 2.4rem)`, max-width `min(1200px, 94vw)`, header/toolbar/banners hidden, a small fixed **Exit** button (top-right, safe-area aware). Requests `document.documentElement.requestFullscreen()` when available (ignore rejection: iPad Safari may refuse). Esc key and leaving fullscreen exit presentation. Typing still works for editors (keyboard shortcuts), the toolbar is hidden.
 
-- [ ] **Step 1: Write failing tests:** enter adds the class and an Exit button; Esc exits; exit removes both; `requestFullscreen` missing → still enters.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5:** Commit `phase2: presentation mode`.
+- [x] **Step 1: Write failing tests:** enter adds the class and an Exit button; Esc exits; exit removes both; `requestFullscreen` missing → still enters.
+- [x] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 5:** Commit `phase2: presentation mode`.
 
 ### Task 7: Follow mode
 

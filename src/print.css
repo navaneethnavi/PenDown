@@ -37,4 +37,13 @@
   .pd-editor mark {
     background: #fff59d;
   }
+  /* Printing while presenting: print at normal size. */
+  body.presenting #page {
+    max-width: none;
+    padding: 0;
+  }
+  body.presenting .pd-editor,
+  body.presenting .pd-editor pre.code-block {
+    font-size: 11pt;
+  }
 }

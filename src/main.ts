@@ -21,6 +21,7 @@ import { hadSession, loadAuth } from './auth/session';
 import type { TeacherUser } from './auth/auth';
 import { buildTeacherMenu, editErrorMessage } from './ui/teacher';
 import { openShareDialog, shareLinks } from './ui/share';
+import { enterPresentation } from './ui/present';
 
 /** Characters Firebase does not allow in a key, plus control characters. */
 const BAD_KEY = /[.$#[\]/\u0000-\u001f\u007f]/;
@@ -141,7 +142,7 @@ async function start(): Promise<void> {
 
   const menu = buildTeacherMenu(header.moreSlot, {
     share: () => void openShareDialog(shareLinks(location, pageId), meta.locked),
-    present: () => header.announce('Presentation mode is coming soon'),
+    present: () => enterPresentation(),
     signIn: async () => {
       try {
         await (await ensureAuth()).signIn();
