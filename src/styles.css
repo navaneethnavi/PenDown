@@ -592,3 +592,22 @@ body.presenting .pd-editor pre.code-block {
 .present-exit:focus-visible {
   opacity: 1;
 }
+
+/* ---------- follow mode ---------- */
+.follow-resume {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 25;
+  width: fit-content;
+  margin: 0 auto;
+  min-block-size: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font: 600 1rem system-ui, sans-serif;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}

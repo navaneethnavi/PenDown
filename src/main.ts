@@ -22,6 +22,7 @@ import type { TeacherUser } from './auth/auth';
 import { buildTeacherMenu, editErrorMessage } from './ui/teacher';
 import { openShareDialog, shareLinks } from './ui/share';
 import { enterPresentation } from './ui/present';
+import { startFollowing, startLeading } from './follow';
 
 /** Characters Firebase does not allow in a key, plus control characters. */
 const BAD_KEY = /[.$#[\]/\u0000-\u001f\u007f]/;
@@ -177,6 +178,35 @@ async function start(): Promise<void> {
     },
   });
 
+  // Follow mode: the owner's tabs lead (while it is on); everyone else's tabs follow.
+  const editorEl = $('editor').querySelector<HTMLElement>('.pd-editor') ?? $('editor');
+  const pid: string = pageId;
+  const resumeBtn = document.createElement('button');
+  resumeBtn.type = 'button';
+  resumeBtn.className = 'follow-resume no-print';
+  resumeBtn.textContent = 'Follow teacher';
+  resumeBtn.hidden = true;
+  document.body.append(resumeBtn);
+  let stopLeading: (() => void) | null = null;
+  let following: ReturnType<typeof startFollowing> | null = null;
+  resumeBtn.addEventListener('click', () => following?.resume());
+
+  function updateFollow(): void {
+    if (access.isOwner) {
+      following?.stop();
+      following = null;
+      if (follow && !stopLeading) stopLeading = startLeading(db, pid, editorEl);
+      if (!follow && stopLeading) {
+        stopLeading();
+        stopLeading = null;
+      }
+    } else {
+      stopLeading?.();
+      stopLeading = null;
+      following ??= startFollowing(db, pid, editorEl, { showResume: (v) => (resumeBtn.hidden = !v) });
+    }
+  }
+
   function refresh(): void {
     if (!editor) return;
     access = accessFor(meta, user?.uid ?? null, view);
@@ -187,6 +217,7 @@ async function start(): Promise<void> {
     notice.textContent = NOTICES[access.hint];
     notice.hidden = !notice.textContent;
     menu.update({ user, meta, access, follow });
+    updateFollow();
   }
 
   watchMeta(db, pageId, (m) => {

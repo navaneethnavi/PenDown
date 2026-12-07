@@ -202,10 +202,10 @@ export function startFollowing(db: Database, pageId: string, editorEl: HTMLEleme
 ```
 Blocks = direct children of `.pd-editor`. Leading: on `scroll`, throttle 250 ms, write `{i, f, t: serverTimestamp()}` only if changed. Following: listen to `live/follow` and `live/scroll`; when follow is on and the user hasn't paused, `window.scrollTo({ top: target, behavior: 'smooth' })`. A user action (`wheel`, `touchmove`, `keydown` of PageUp/PageDown/Home/End/arrows/space) pauses following and shows a "Follow teacher" button; tapping it resumes and jumps to the latest position. Programmatic scrolls never pause. The owner's own tabs never follow. Toggle **Students follow me** (Task 4) writes `live/follow`.
 
-- [ ] **Step 1: Write failing tests:** `positionFor` top of page → `{i:0,f:0}`; middle of block 3 → `{i:3,f:0.5}`; `scrollTargetFor` maps back for the same layout; **different layout** (student blocks taller) lands on the same block at the same fraction; index past the last block → `maxScroll`; result clamped to `[0, maxScroll]`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5: Manual check** (emulators as in Task 4): teacher toggles follow, scrolls; a `?view` tab (and a phone-width tab) follows to the same paragraph; student scroll-wheel pauses and shows **Follow teacher**; tapping it resumes.
-- [ ] **Step 6:** Commit `phase2: follow mode`.
+- [x] **Step 1: Write failing tests:** `positionFor` top of page → `{i:0,f:0}`; middle of block 3 → `{i:3,f:0.5}`; `scrollTargetFor` maps back for the same layout; **different layout** (student blocks taller) lands on the same block at the same fraction; index past the last block → `maxScroll`; result clamped to `[0, maxScroll]`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 5: Manual check** (emulators as in Task 4): teacher toggles follow, scrolls; a `?view` tab (and a phone-width tab) follows to the same paragraph; student scroll-wheel pauses and shows **Follow teacher**; tapping it resumes.
+- [x] **Step 6:** Commit `phase2: follow mode`.
 
 ### Task 8: Poll fallback for big classes (optional, off by default)
 
