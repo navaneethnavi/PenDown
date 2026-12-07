@@ -181,6 +181,12 @@ await t('p3: teacher opens Q&A', assertSucceeds(set(ref(teacher, CL + '/qa/open'
 const Q1 = qk();
 await t('p3: visitor asks', assertSucceeds(ask(S1, Q1)));
 await t('p3: second ask by same student within 30 s', assertFails(ask(S1, qk())));
+await t('p3: student deletes own last marker', assertFails(remove(ref(db, CL + '/qa/last/' + S1))));
+await t('p3: delete-then-ask within 30 s', assertFails((async () => {
+  await remove(ref(db, CL + '/qa/last/' + S1)).catch(() => {});
+  await ask(S1, qk());
+})()));
+await t('p3: student overwrites own last within 30 s without an item', assertFails(set(ref(db, CL + '/qa/last/' + S1), { t: ts(), q: qk() })));
 await t('p3: two questions in one update', assertFails((() => {
   const a = qk(), b = qk();
   return update(ref(db, CL + '/qa'), { ['items/' + a]: { q: 'one', by: S3, t: ts() }, ['items/' + b]: { q: 'two', by: S3, t: ts() }, ['last/' + S3]: { t: ts(), q: a } });

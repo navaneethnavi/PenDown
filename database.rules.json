@@ -126,7 +126,7 @@
             "open": { ".validate": "newData.isBoolean() && (newData.val() == false || root.child('_v2/' + $pageId + '/meta/locked').val() == true)" },
             "last": {
               "$sid": {
-                ".write": "$sid.matches(/^[a-z0-9]{16}$/) && root.child('_v2/' + $pageId + '/meta/locked').val() == true && root.child('_v2/' + $pageId + '/class/qa/open').val() == true",
+                ".write": "newData.exists() && $sid.matches(/^[a-z0-9]{16}$/) && root.child('_v2/' + $pageId + '/meta/locked').val() == true && root.child('_v2/' + $pageId + '/class/qa/open').val() == true",
                 ".validate": "newData.hasChildren(['t', 'q']) && (!data.exists() || now - data.child('t').val() >= 30000)",
                 "t": { ".validate": "newData.val() == now" },
                 "q": { ".validate": "newData.isString() && newData.val().matches(/^-[0-9A-Za-z_-]{19}$/)" },
