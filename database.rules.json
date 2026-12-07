@@ -82,6 +82,81 @@
           }
         },
 
+        "class": {
+          ".write": "auth != null && auth.uid == root.child('_v2/' + $pageId + '/meta/owner').val()",
+
+          "poll": {
+            ".validate": "newData.hasChildren(['id', 'q', 'opts', 'open', 't'])",
+            "id": { ".validate": "newData.isString() && newData.val().matches(/^-[0-9A-Za-z_-]{19}$/)" },
+            "q": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
+            "opts": {
+              ".validate": "newData.hasChildren(['a', 'b'])",
+              "$o": { ".validate": "$o.matches(/^[a-f]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" }
+            },
+            "open": { ".validate": "newData.isBoolean() && (newData.val() == false || root.child('_v2/' + $pageId + '/meta/locked').val() == true)" },
+            "t": { ".validate": "newData.val() == now" },
+            "$other": { ".validate": false }
+          },
+
+          "votes": {
+            "$sid": {
+              ".write": "$sid.matches(/^[a-z0-9]{16}$/) && root.child('_v2/' + $pageId + '/meta/locked').val() == true && root.child('_v2/' + $pageId + '/class/poll/open').val() == true",
+              ".validate": "newData.hasChildren(['p', 'o']) && newData.child('p').val() == root.child('_v2/' + $pageId + '/class/poll/id').val() && root.child('_v2/' + $pageId + '/class/poll/opts/' + newData.child('o').val()).exists()",
+              "p": { ".validate": "newData.isString()" },
+              "o": { ".validate": "newData.isString() && newData.val().matches(/^[a-f]$/)" },
+              "$other": { ".validate": false }
+            }
+          },
+
+          "hands": {
+            "open": { ".validate": "newData.isBoolean() && (newData.val() == false || root.child('_v2/' + $pageId + '/meta/locked').val() == true)" },
+            "list": {
+              "$sid": {
+                ".write": "$sid.matches(/^[a-z0-9]{16}$/) && root.child('_v2/' + $pageId + '/meta/locked').val() == true && root.child('_v2/' + $pageId + '/class/hands/open').val() == true",
+                ".validate": "newData.hasChildren(['n', 't'])",
+                "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+                "t": { ".validate": "newData.val() == now" },
+                "$other": { ".validate": false }
+              }
+            },
+            "$other": { ".validate": false }
+          },
+
+          "qa": {
+            "open": { ".validate": "newData.isBoolean() && (newData.val() == false || root.child('_v2/' + $pageId + '/meta/locked').val() == true)" },
+            "last": {
+              "$sid": {
+                ".write": "$sid.matches(/^[a-z0-9]{16}$/) && root.child('_v2/' + $pageId + '/meta/locked').val() == true && root.child('_v2/' + $pageId + '/class/qa/open').val() == true",
+                ".validate": "newData.hasChildren(['t', 'q']) && (!data.exists() || now - data.child('t').val() >= 30000)",
+                "t": { ".validate": "newData.val() == now" },
+                "q": { ".validate": "newData.isString() && newData.val().matches(/^-[0-9A-Za-z_-]{19}$/)" },
+                "$other": { ".validate": false }
+              }
+            },
+            "items": {
+              "$qid": {
+                ".write": "!data.exists() && $qid.matches(/^-[0-9A-Za-z_-]{19}$/) && root.child('_v2/' + $pageId + '/meta/locked').val() == true && root.child('_v2/' + $pageId + '/class/qa/open').val() == true",
+                ".validate": "newData.hasChildren(['q', 'by', 't']) && (data.exists() || (!newData.child('state').exists() && newData.parent().parent().child('last/' + newData.child('by').val() + '/q').val() == $qid && newData.parent().parent().child('last/' + newData.child('by').val() + '/t').val() == now))",
+                "q": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 280" },
+                "by": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)" },
+                "t": { ".validate": "newData.val() == now" },
+                "state": { ".validate": "newData.val() == 'answered' || newData.val() == 'hidden'" },
+                "$other": { ".validate": false }
+              }
+            },
+            "$other": { ".validate": false }
+          },
+
+          "timer": {
+            ".validate": "newData.hasChildren(['start', 'ms']) && root.child('_v2/' + $pageId + '/meta/locked').val() == true",
+            "start": { ".validate": "newData.val() == now" },
+            "ms": { ".validate": "newData.isNumber() && newData.val() >= 60000 && newData.val() <= 10800000" },
+            "$other": { ".validate": false }
+          },
+
+          "$other": { ".validate": false }
+        },
+
         "$other": { ".validate": false }
       }
     },

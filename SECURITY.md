@@ -67,6 +67,20 @@ content, which anyone with an unlocked link can change, is never turned into run
 - In the "who's here" list, only the page owner can appear as `teacher`.
 - `/_config/public` is the one readable part of `/_config`; it holds only non-secret switches (poll fallback).
 
+## Classroom tools (Phase 3)
+
+- Everything under `/_v2/<page>/class` (poll, hands, Q&A, timer) can be opened, closed, cleared or changed only by the
+  page owner. The database checks this, not just the app.
+- Students (anyone with the link, signed in or not) can write only while the page is **locked** and the tool is **open**:
+  one vote, one raised hand, new questions. If the teacher unlocks the page or closes the tool, the write is refused.
+- Student ids (16 letters/digits) are honesty-based: clearing browser storage gives a new id, so a determined student can
+  vote again or ask more. This is meant for a classroom, not for exams or secret ballots.
+- Questions, names and poll answers are readable by anyone who has the page link.
+- Each student id can ask one question per 30 seconds, and one question per write. Only the owner can mark a question
+  answered or hidden; nobody else can edit or delete a question.
+- Lengths are limited (question 280, name 40, poll question 200, option 80, timer 1 minute to 3 hours) and every time
+  uses the server clock.
+
 ## Known limits
 
 - Anyone who has (or guesses) the link of an **unlocked** page can still **edit** it, or add text that removes all
