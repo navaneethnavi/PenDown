@@ -173,9 +173,9 @@ export function openShareDialog(links: { view: string; edit: string }, locked: b
 ```
 `view` = `origin + pathname + '#' + pageId + '?view'`; `edit` = same without `?view`. Dialog: a native `<dialog>` (`showModal()`), heading "Share this page", the student (view) link with **Copy**, the edit link with **Copy** and the note "Anyone with this link can edit" (or "Page is locked: only you can edit" when `locked`), and a QR code of the **view** link drawn as an `<img>` from `qrcode-generator` (`typeNumber 0`, error level `M`, `createDataURL(6, 8)`), loaded with `import()`. Close button and Esc close it. Text set with `textContent`.
 
-- [ ] **Step 1: Write failing tests:** `shareLinks` for a random id and for `python-class`; links keep the `/PenDown/` path; `openShareDialog` puts the view link text in the dialog and an `img[src^="data:image/gif"]` after the QR import resolves; the locked note text switches.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5:** Commit `phase2: share dialog with QR code`.
+- [x] **Step 1: Write failing tests:** `shareLinks` for a random id and for `python-class`; links keep the `/PenDown/` path; `openShareDialog` puts the view link text in the dialog and an `img[src^="data:image/gif"]` after the QR import resolves; the locked note text switches.
+- [x] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 5:** Commit `phase2: share dialog with QR code`.
 
 ### Task 6: Presentation mode
 

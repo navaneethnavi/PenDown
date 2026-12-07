@@ -475,3 +475,72 @@ summary {
 body.view-mode .pd-editor {
   caret-color: transparent;
 }
+
+/* ---------- share window ---------- */
+dialog.share {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--fg);
+}
+dialog.share::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+dialog.share h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+dialog.share .qr {
+  display: block;
+  margin: 0 auto 1rem;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  padding: 0.5rem;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+.share-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.share-label {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 600;
+}
+.share-url {
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  background: var(--code-bg);
+}
+.share-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+dialog.share button {
+  min-block-size: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+dialog.share button.close {
+  display: block;
+  margin-inline-start: auto;
+}
