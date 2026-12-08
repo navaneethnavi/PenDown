@@ -118,3 +118,8 @@ export function formatReport(c: Counts, dryRun: boolean): string {
   const head = dryRun ? 'PenDown cleanup — DRY RUN (nothing deleted)' : 'PenDown cleanup — DELETE';
   return [head, ...LABELS.map(([k, label]) => `${label}: ${c[k]}`)].join('\n');
 }
+
+/** Only the exact value 'false' turns deletion on; unset, 'true' or a typo all mean report only. */
+export function dryRunFromEnv(v: string | undefined): boolean {
+  return v !== 'false';
+}

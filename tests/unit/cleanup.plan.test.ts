@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   decide,
+  dryRunFromEnv,
   emptyCounts,
   formatReport,
   isRandomPageId,
@@ -105,5 +106,12 @@ describe('cleanup decision logic', () => {
     expect(dry.split('\n')[0]).toBe('PenDown cleanup — DRY RUN (nothing deleted)');
     expect(del.split('\n')[0]).toBe('PenDown cleanup — DELETE');
     expect(dry.split('\n')).toContain('stale: random pages unused for 30+ days: 2');
+  });
+});
+
+describe('dryRunFromEnv', () => {
+  it("dryRunFromEnv only 'false' deletes", () => {
+    for (const v of [undefined, '', 'true', 'False', 'FALSE', 'no', '0', ' false']) expect(dryRunFromEnv(v)).toBe(true);
+    expect(dryRunFromEnv('false')).toBe(false);
   });
 });
