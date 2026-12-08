@@ -78,46 +78,88 @@ describe('text alignment', () => {
   });
 });
 
-describe('alignment toolbar buttons', () => {
+describe('alignment menu in the toolbar', () => {
   const setup = () => {
     const { editor } = make();
+    editor.commands.setContent('<p>x</p>');
+    editor.commands.setTextSelection(1);
     const bar = document.createElement('div');
     document.body.append(bar);
     buildToolbar(bar, editor);
-    const btn = (label: string) => bar.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
-    return { editor, bar, btn };
+    const trigger = bar.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+    const menu = document.getElementById(trigger.getAttribute('aria-controls')!)!;
+    const item = (name: string) =>
+      [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find((b) => b.textContent === name)!;
+    const key = (el: HTMLElement, k: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    return { editor, bar, trigger, menu, item, key };
   };
 
-  it('has labelled Left, Center, Right and Justify buttons in their own group', () => {
-    const { bar, btn } = setup();
-    const group = bar.querySelector('[role="group"][aria-label="Alignment"]');
-    expect(group).not.toBeNull();
-    for (const l of ['Align left', 'Align center', 'Align right', 'Justify']) {
-      expect(btn(l)?.closest('[role="group"]')).toBe(group);
-      expect(btn(l).getAttribute('aria-pressed')).not.toBeNull();
-    }
+  it('is one menu button instead of four buttons', () => {
+    const { bar, trigger, menu } = setup();
+    expect(bar.querySelectorAll('button[aria-haspopup="menu"]')).toHaveLength(1);
+    expect(trigger.getAttribute('aria-label')).toBe('Text alignment: Left');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(bar.querySelector('button[aria-label="Align center"]')).toBeNull();
+    expect([...menu.querySelectorAll('[role="menuitemradio"]')].map((b) => b.textContent)).toEqual(['Left', 'Center', 'Right', 'Justify']);
+    expect(menu.hidden).toBe(true);
   });
 
-  it('marks only the active alignment as pressed', () => {
-    const { editor, btn } = setup();
-    editor.commands.setContent('<p>x</p>');
-    editor.commands.setTextSelection(1);
-    expect(btn('Align left').getAttribute('aria-pressed')).toBe('true');
-    expect(btn('Align center').getAttribute('aria-pressed')).toBe('false');
+  it('opens on click, applies the chosen alignment and closes', () => {
+    const { editor, trigger, menu, item } = setup();
+    trigger.click();
+    expect(menu.hidden).toBe(false);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(item('Left').getAttribute('aria-checked')).toBe('true');
 
-    btn('Align center').click();
+    item('Center').click();
     expect(alignOf(editor.getJSON())).toBe('center');
-    expect(btn('Align center').getAttribute('aria-pressed')).toBe('true');
-    expect(btn('Align left').getAttribute('aria-pressed')).toBe('false');
+    expect(menu.hidden).toBe(true);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.getAttribute('aria-label')).toBe('Text alignment: Center');
+    expect(trigger.dataset.align).toBe('center');
+    expect(item('Center').getAttribute('aria-checked')).toBe('true');
+    expect(item('Left').getAttribute('aria-checked')).toBe('false');
+  });
 
-    btn('Justify').click();
-    expect(alignOf(editor.getJSON())).toBe('justify');
-    expect(btn('Justify').getAttribute('aria-pressed')).toBe('true');
-    expect(btn('Align center').getAttribute('aria-pressed')).toBe('false');
+  it('follows the cursor: the button shows the alignment where the cursor is', () => {
+    const { editor, trigger } = setup();
+    editor.commands.setContent('<p style="text-align: right">a</p><p>b</p>');
+    editor.commands.setTextSelection(1);
+    expect(trigger.dataset.align).toBe('right');
+    editor.commands.setTextSelection(4);
+    expect(trigger.dataset.align).toBe('left');
+  });
 
-    btn('Align left').click();
+  it('works from the keyboard: ArrowDown opens on the checked item, arrows move, Escape returns to the button', () => {
+    const { editor, trigger, menu, item, key } = setup();
+    trigger.focus();
+    key(trigger, 'ArrowDown');
+    expect(menu.hidden).toBe(false);
+    expect(document.activeElement).toBe(item('Left'));
+    key(item('Left'), 'ArrowDown');
+    expect(document.activeElement).toBe(item('Center'));
+    key(item('Center'), 'End');
+    expect(document.activeElement).toBe(item('Justify'));
+    key(item('Justify'), 'ArrowDown');
+    expect(document.activeElement).toBe(item('Left'));
+    key(item('Left'), 'ArrowUp');
+    expect(document.activeElement).toBe(item('Justify'));
+    key(item('Justify'), 'Escape');
+    expect(menu.hidden).toBe(true);
+    expect(document.activeElement).toBe(trigger);
     expect(alignOf(editor.getJSON())).toBe('left');
-    expect(btn('Align left').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('closes when the user clicks elsewhere', () => {
+    const { trigger, menu } = setup();
+    trigger.click();
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(menu.hidden).toBe(true);
+  });
+
+  it("menu items are not part of the toolbar's arrow-key order", () => {
+    const { bar, menu } = setup();
+    for (const b of menu.querySelectorAll('button')) expect(bar.contains(b) && b.tabIndex === 0).toBe(false);
   });
 });
 

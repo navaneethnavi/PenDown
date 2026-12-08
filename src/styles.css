@@ -248,7 +248,7 @@ summary {
   border-inline-start: 1px solid var(--line);
 }
 /* Raised keys: a face, a border and a thicker bottom edge; pressing sinks them. */
-.toolbar button,
+.toolbar [role='group'] > button,
 .toolbar select,
 .toolbar .swatch {
   display: inline-flex;
@@ -273,7 +273,7 @@ summary {
   padding-inline-end: 0.3rem;
 }
 @media (pointer: coarse) {
-  .toolbar button,
+  .toolbar [role='group'] > button,
   .toolbar select,
   .toolbar .swatch {
     min-inline-size: 2.75rem;
@@ -281,19 +281,19 @@ summary {
   }
 }
 @media (hover: hover) {
-  .toolbar button:hover:not(:disabled),
+  .toolbar [role='group'] > button:hover:not(:disabled),
   .toolbar select:hover:not(:disabled),
   .toolbar .swatch:hover {
     border-color: var(--muted);
   }
 }
-.toolbar button:active:not(:disabled),
+.toolbar [role='group'] > button:active:not(:disabled),
 .toolbar .swatch:active {
   transform: translateY(1px);
   border-block-end-width: 1px;
   margin-block-start: 1px;
 }
-.toolbar button[aria-pressed='true'] {
+.toolbar [role='group'] > button[aria-pressed='true'] {
   background: var(--pressed);
   border-color: var(--accent);
   border-block-end-width: 1px;
@@ -301,22 +301,115 @@ summary {
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
   color: var(--accent);
 }
-.toolbar button:focus-visible,
+.toolbar [role='group'] > button:focus-visible,
 .toolbar select:focus-visible,
 .toolbar .swatch:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.toolbar button:disabled,
+.toolbar [role='group'] > button:disabled,
 .toolbar select:disabled {
   opacity: 0.4;
   border-block-end-width: 1px;
   cursor: default;
 }
-.toolbar .icon svg {
+.toolbar .icon svg,
+.align-menu svg {
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
+  flex: none;
+}
+
+/* ---------- alignment menu ---------- */
+.toolbar [role='group'] > .align-trigger {
+  gap: 0.15rem;
+  padding-inline: 0.45rem 0.3rem;
+  anchor-name: --pd-align;
+}
+.align-trigger .caret {
+  font-size: 0.7em;
+  opacity: 0.7;
+}
+.toolbar [role='group'] > .align-trigger[aria-expanded='true'] {
+  background: var(--pressed);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+/* A popover is hidden by the browser until it opens; the no-popover fallback uses [hidden]. */
+.align-menu {
+  position: fixed;
+  z-index: 30;
+  inset: auto;
+  margin: 0;
+  min-inline-size: 10.5rem;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  overflow: visible;
+}
+.align-menu:not([popover]):not([hidden]) {
+  display: grid;
+}
+.align-menu:popover-open {
+  display: grid;
+}
+@supports (position-area: block-end) {
+  .align-menu[popover] {
+    position-anchor: --pd-align;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    margin-block-start: 4px;
+  }
+}
+.align-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.5rem;
+  padding: 0 0.9rem 0 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .align-menu button {
+    min-block-size: 2.75rem;
+  }
+}
+/* Leading slot for the check mark, so labels line up. */
+.align-menu button::before {
+  content: '';
+  flex: none;
+  inline-size: 1rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+.align-menu button[aria-checked='true']::before {
+  content: '✓';
+  content: '✓' / '';
+}
+.align-menu button[aria-checked='true'] {
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .align-menu button:hover {
+    background: var(--pressed);
+  }
+}
+.align-menu button:focus {
+  outline: none;
+}
+.align-menu button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 @media (prefers-reduced-motion: reduce) {
   .toolbar button,
