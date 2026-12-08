@@ -121,3 +121,29 @@ No new console settings are needed.
   page data, where the same per-browser student id links a question or vote to that browser's raised-hand name.
 
 **Rollback:** revert the merge on `master`. The new rules can stay: they only add the `class` node.
+
+## Releasing Phase 4(c) — weekly cleanup report (one-time steps, in this order)
+
+A GitHub Action (**Cleanup report**, every Monday 03:17 UTC, or by hand from the Actions tab) counts random-named pages
+unused for 30+ days and sync updates already folded into a page's snapshot. It **only reports** (`DRY_RUN: 'true'`) and
+prints **counts only, never page IDs**. Custom-named pages and pages a teacher has claimed are never counted for
+deletion. No database rules change.
+
+1. **Make a service account key.** Firebase console → `pendown-navi` → ⚙ Project settings → **Service accounts** →
+   **Generate new private key** → Generate. A `.json` file downloads. Keep it private and never put it in the repo.
+2. **Save it as a GitHub secret.** GitHub → this repository → Settings → Secrets and variables → **Actions** →
+   **New repository secret**. Name `FIREBASE_SERVICE_ACCOUNT`, value: the whole contents of the `.json` file. Save,
+   then delete the downloaded file from your computer.
+3. **Merge the Phase 4(c) pull request.**
+4. **Run it once by hand.** Actions → **Cleanup report** → **Run workflow**. The log should start with
+   `PenDown cleanup — DRY RUN (nothing deleted)` followed by counts. `Cleanup failed: database request failed (401)`
+   means the secret is missing or wrong; `FIREBASE_SERVICE_ACCOUNT is not set` means step 2 was skipped.
+5. **Later, only if you want deletion:** a separate pull request changes `DRY_RUN` to `'false'` in
+   `.github/workflows/cleanup.yml`. At most 500 pages are deleted per run.
+
+Try it locally against the emulator (needs Java): `npm run test:cleanup`.
+
+**Rollback:** delete `.github/workflows/cleanup.yml` (or disable the workflow in the Actions tab), and delete the
+secret and the service account key (Project settings → Service accounts → Manage service account permissions).
+
+*Phase 4(a), the whiteboard, is deferred (2026-12-08): screen share or excalidraw.com already shows live drawing.*
