@@ -29,7 +29,8 @@ function readOnlySetup() {
 describe('toolbar on a read-only page', () => {
   it('buttons change nothing', () => {
     const { editor, bar, before } = readOnlySetup();
-    for (const b of bar.querySelectorAll<HTMLButtonElement>('button')) {
+    // The alignment menu may live outside the bar (older browsers), so click every toolbar button on the page.
+    for (const b of document.querySelectorAll<HTMLButtonElement>('button')) {
       if (b.getAttribute('aria-label') === 'Link') continue; // opens a prompt
       b.click();
     }

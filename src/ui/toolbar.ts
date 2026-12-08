@@ -1,12 +1,14 @@
 import type { Editor } from '@tiptap/core';
-import { type Alignment, isSafeHref } from '../editor/extensions';
+import { isSafeHref } from '../editor/extensions';
+import { buildAlignMenu } from './alignMenu';
 import { safeLang } from '../editor/codeBlock';
 
 type Item =
-  | { kind: 'toggle'; label: string; text: string; run: (e: Editor) => void; active: (e: Editor) => boolean; cls?: string; icon?: () => SVGElement }
+  | { kind: 'toggle'; label: string; text: string; run: (e: Editor) => void; active: (e: Editor) => boolean; cls?: string }
   | { kind: 'action'; label: string; text: string; run: (e: Editor) => void; cls?: string }
   | { kind: 'color'; label: string; text: string; apply: (e: Editor, c: string) => void; cls?: string }
-  | { kind: 'lang' };
+  | { kind: 'lang' }
+  | { kind: 'align' };
 
 const LANGS = ['', 'shell', 'python', 'javascript', 'java', 'c', 'cpp', 'html', 'css', 'sql', 'json'];
 
@@ -35,12 +37,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
   },
   {
     label: 'Alignment',
-    items: [
-      align('left', 'Align left'),
-      align('center', 'Align center'),
-      align('right', 'Align right'),
-      align('justify', 'Justify'),
-    ],
+    items: [{ kind: 'align' }],
   },
   {
     label: 'Code',
@@ -65,40 +62,6 @@ const GROUPS: { label: string; items: Item[] }[] = [
     ],
   },
 ];
-
-function align(a: Alignment, label: string): Item {
-  return {
-    kind: 'toggle',
-    label,
-    text: '',
-    cls: 'icon',
-    icon: () => alignIcon(a),
-    run: (e) => e.chain().focus().setTextAlign(a).run(),
-    active: (e) => e.isActive({ textAlign: a }),
-  };
-}
-
-/** Four lines drawn the way the alignment lays out text (built with DOM calls, no markup strings). */
-function alignIcon(a: Alignment): SVGElement {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 20 20');
-  svg.setAttribute('width', '20');
-  svg.setAttribute('height', '20');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  const widths = a === 'justify' ? [16, 16, 16, 10] : [16, 10, 14, 8];
-  widths.forEach((w, i) => {
-    const x = a === 'center' ? (20 - w) / 2 : a === 'right' ? 18 - w : 2;
-    const line = document.createElementNS(NS, 'line');
-    line.setAttribute('x1', String(x));
-    line.setAttribute('x2', String(x + w));
-    line.setAttribute('y1', String(4 + i * 4));
-    line.setAttribute('y2', String(4 + i * 4));
-    svg.append(line);
-  });
-  return svg;
-}
 
 function editLink(e: Editor): void {
   const prev = (e.getAttributes('link').href as string | undefined) ?? 'https://';
@@ -146,7 +109,12 @@ export function buildToolbar(host: HTMLElement, editor: Editor): void {
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', g.label);
     for (const it of g.items) {
-      if (it.kind === 'lang') {
+      if (it.kind === 'align') {
+        const m = buildAlignMenu(editor, ifEditable);
+        group.append(m.trigger);
+        if (m.menu) group.append(m.menu); // right after its button
+        updaters.push(m.update);
+      } else if (it.kind === 'lang') {
         const sel = document.createElement('select');
         sel.title = 'Code language';
         sel.setAttribute('aria-label', 'Code language');
@@ -177,7 +145,6 @@ export function buildToolbar(host: HTMLElement, editor: Editor): void {
         group.append(wrap);
       } else {
         const b = button(it.label, it.text, it.cls);
-        if (it.kind === 'toggle' && it.icon) b.append(it.icon());
         b.addEventListener('click', ifEditable(() => it.run(editor)));
         if (it.kind === 'toggle') {
           b.setAttribute('aria-pressed', 'false');
@@ -199,7 +166,8 @@ export function buildToolbar(host: HTMLElement, editor: Editor): void {
 /** Roving tab stop, for browsers without native `focusgroup`. */
 function rovingFocus(bar: HTMLElement): void {
   if ('focusGroup' in HTMLElement.prototype) return;
-  const items = () => Array.from(bar.querySelectorAll<HTMLElement>('button, select, input'));
+  // Menu items have their own arrow keys, so they are not toolbar stops.
+  const items = () => Array.from(bar.querySelectorAll<HTMLElement>('button, select, input')).filter((el) => !el.closest('[role="menu"]'));
   items().forEach((b, i) => (b.tabIndex = i ? -1 : 0));
   bar.addEventListener('focusin', ({ target }) => {
     const list = items();
