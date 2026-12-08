@@ -91,6 +91,17 @@ content, which anyone with an unlocked link can change, is never turned into run
 - Lengths are limited (question 280, name 40, poll question 200, option 80, timer 1 minute to 3 hours) and every time
   uses the server clock.
 
+## Weekly cleanup report (Phase 4c)
+
+- `.github/workflows/cleanup.yml` uses one secret, `FIREBASE_SERVICE_ACCOUNT` (a Firebase service account key with full
+  database access). It is used only in that workflow's last step; package install scripts are switched off
+  (`npm ci --ignore-scripts`) and the job can only read the repository.
+- The workflow is **report-only** (`DRY_RUN: 'true'`); only the exact value `'false'` would delete. Even then it deletes
+  only random-named pages with no teacher owner and no activity for 30 days (at most 500 per run), and sync updates
+  already inside a page's snapshot and older than a day.
+- The log shows **counts only**. Page IDs, paths and error details from libraries are never printed (Action logs are
+  public and a page ID works as a link). Nothing is uploaded as an artifact.
+
 ## Known limits
 
 - Anyone who has (or guesses) the link of an **unlocked** page can still **edit** it, or add text that removes all
@@ -99,4 +110,4 @@ content, which anyone with an unlocked link can change, is never turned into run
   not a lock.
 - Anyone with a page link can still **read** it, locked or not (students need to).
 - The `apiKey` in `src/firebase.ts` is public by design. It is not a secret.
-- The GitHub Actions workflow uses no secrets.
+- The deploy workflow uses no secrets; only the cleanup report uses one (see above).
