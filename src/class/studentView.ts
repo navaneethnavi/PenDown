@@ -85,7 +85,7 @@ export function buildStudentView(host: HTMLElement, actions: StudentActions, ctx
   const timerNote = el('span', 'class-timer-note');
   timerSec.append(timerClock, timerNote);
 
-  // Poll (rebuilt on each update; it holds no user input)
+  // Poll (elements kept across updates; see renderPoll)
   const pollSec = el('section', 'class-sec class-poll');
   const pollBox = el('div');
   const pollErr = el('p', 'class-error');
@@ -137,61 +137,94 @@ export function buildStudentView(host: HTMLElement, actions: StudentActions, ctx
     timerNote.textContent = left <= 0 ? "Time's up" : '';
   }
 
+  /** Always tell the student (even if an unlock destroyed the dock meanwhile); inline text only while alive. */
   function refuse(kind: 'vote' | 'hand' | 'ask', errEl: HTMLElement): void {
     const msg = refusedMessage(kind);
-    errEl.textContent = msg;
     ctx.announce(msg);
+    if (!destroyed) errEl.textContent = msg;
+  }
+
+  /**
+   * Poll elements stay in place across updates (a button replaced between mousedown and
+   * mouseup loses the click); they are rebuilt only when the poll id, text, open state or
+   * option set changes.
+   */
+  interface OptRow { key: OptKey; li: HTMLLIElement; btn?: HTMLButtonElement; bar: HTMLDivElement; fill: HTMLDivElement; count: HTMLSpanElement }
+  let pollShape = '';
+  let optRows: OptRow[] = [];
+
+  function vote(key: OptKey): void {
+    pendingVote = true;
+    pollErr.textContent = '';
+    renderPoll();
+    actions.vote(key).then(
+      () => {
+        pendingVote = false;
+        if (!destroyed) renderPoll();
+      },
+      () => {
+        pendingVote = false;
+        refuse('vote', pollErr);
+        if (!destroyed) renderPoll();
+      },
+    );
+  }
+
+  function buildPoll(p: NonNullable<ClassState['poll']>): void {
+    pollBox.replaceChildren();
+    pollBox.append(el('h3', 'class-h poll-q', p.q));
+    const ul = el('ul', 'poll-opts');
+    optRows = p.opts.map((o) => {
+      const li = el('li', 'poll-opt');
+      const row: OptRow = { key: o.key, li, bar: el('div', 'poll-bar'), fill: el('div', 'poll-fill'), count: el('span', 'poll-count') };
+      row.bar.append(row.fill);
+      if (display) {
+        li.append(el('span', 'poll-text', o.text));
+      } else {
+        const b = button(o.text, 'poll-btn');
+        b.addEventListener('click', () => vote(o.key));
+        row.btn = b;
+        li.append(b);
+      }
+      ul.append(li);
+      return row;
+    });
+    pollBox.append(ul);
+    if (!p.open) pollBox.append(el('p', 'class-note', 'Poll closed'));
   }
 
   function renderPoll(): void {
     const p = state.poll;
     pollSec.hidden = !p;
-    pollBox.replaceChildren();
-    if (!p) return;
+    if (!p) {
+      pollShape = '';
+      optRows = [];
+      pollBox.replaceChildren();
+      return;
+    }
+    const shape = JSON.stringify([p.id, p.q, p.open, p.opts]);
+    if (shape !== pollShape) {
+      pollShape = shape;
+      buildPoll(p);
+    }
     const mine = state.votes[ctx.sid];
     const showBars = display || mine !== undefined || !p.open;
     const counts = pollCounts(state);
     const total = counts.reduce((n, c) => n + c.count, 0);
-    pollBox.append(el('h3', 'class-h poll-q', p.q));
-    const ul = el('ul', 'poll-opts');
-    for (const c of counts) {
-      const li = el('li', 'poll-opt');
-      if (display) {
-        li.append(el('span', 'poll-text', c.text));
-      } else {
-        const b = button(c.text, 'poll-btn');
-        b.setAttribute('aria-pressed', String(mine === c.key));
-        b.disabled = !p.open || pendingVote;
-        b.addEventListener('click', () => {
-          pendingVote = true;
-          pollErr.textContent = '';
-          renderPoll();
-          actions.vote(c.key).then(
-            () => {
-              pendingVote = false;
-              if (!destroyed) renderPoll();
-            },
-            () => {
-              pendingVote = false;
-              if (destroyed) return;
-              refuse('vote', pollErr);
-              renderPoll();
-            },
-          );
-        });
-        li.append(b);
+    optRows.forEach((row, i) => {
+      const c = counts[i];
+      if (row.btn) {
+        row.btn.setAttribute('aria-pressed', String(mine === row.key));
+        row.btn.disabled = !p.open || pendingVote;
       }
-      if (showBars) {
-        const bar = el('div', 'poll-bar');
-        const fill = el('div', 'poll-fill');
-        fill.style.width = `${total ? Math.round((c.count / total) * 100) : 0}%`;
-        bar.append(fill);
-        li.append(bar, el('span', 'poll-count', String(c.count)));
+      row.fill.style.width = `${total ? Math.round((c.count / total) * 100) : 0}%`;
+      row.count.textContent = String(c.count);
+      if (showBars && !row.bar.isConnected) row.li.append(row.bar, row.count);
+      if (!showBars && row.bar.isConnected) {
+        row.bar.remove();
+        row.count.remove();
       }
-      ul.append(li);
-    }
-    pollBox.append(ul);
-    if (!p.open) pollBox.append(el('p', 'class-note', 'Poll closed'));
+    });
   }
 
   function renderHand(): void {
@@ -235,9 +268,8 @@ export function buildStudentView(host: HTMLElement, actions: StudentActions, ctx
       },
       () => {
         pendingHand = false;
-        if (destroyed) return;
         refuse('hand', handErr);
-        renderHand();
+        if (!destroyed) renderHand();
       },
     );
   });
@@ -288,9 +320,8 @@ export function buildStudentView(host: HTMLElement, actions: StudentActions, ctx
       },
       () => {
         pendingAsk = false;
-        if (destroyed) return;
         refuse('ask', qaErr);
-        renderAsk();
+        if (!destroyed) renderAsk();
       },
     );
   });

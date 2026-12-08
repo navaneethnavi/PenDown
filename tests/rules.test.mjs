@@ -139,6 +139,9 @@ await env.withSecurityRulesDisabled(async (c) => {
   await set(ref(a, CT + '/meta'), { owner: 'teacherUid', locked: true });
   await set(ref(a, CO + '/meta'), { owner: 'teacherUid', locked: false });
   await set(ref(a, CO + '/class/poll'), { id: POLL, q: 'x?', opts: { a: '1', b: '2' }, open: true, t: 1 });
+  // Leftover open flags on an unlocked page: the lock check alone must refuse student writes.
+  await set(ref(a, CO + '/class/hands/open'), true);
+  await set(ref(a, CO + '/class/qa/open'), true);
 });
 const cls = ref(teacher, CL);
 const poll = (o = {}) => ({ id: POLL, q: '2+2?', opts: { a: '3', b: '4' }, open: true, t: ts(), ...o });
@@ -166,6 +169,7 @@ await t('p3: vote while poll closed', assertFails(set(ref(db, CL + '/votes/' + S
 await t('p3: raise hand while hands closed', assertFails(set(ref(db, CL + '/hands/list/' + S1), { n: 'Asha', t: ts() })));
 await t('p3: teacher opens hands', assertSucceeds(set(ref(teacher, CL + '/hands/open'), true)));
 await t('p3: teacher cannot open hands on an unlocked page', assertFails(set(ref(teacher, CO + '/class/hands/open'), true)));
+await t('p3: raise hand on an unlocked page (hands open)', assertFails(set(ref(db, CO + '/class/hands/list/' + S1), { n: 'Asha', t: ts() })));
 await t('p3: visitor raises hand', assertSucceeds(set(ref(db, CL + '/hands/list/' + S1), { n: 'Asha', t: ts() })));
 await t('p3: hand name 41 chars', assertFails(set(ref(db, CL + '/hands/list/' + S2), { n: 'n'.repeat(41), t: ts() })));
 await t('p3: hand with fake time', assertFails(set(ref(db, CL + '/hands/list/' + S2), { n: 'Ben', t: 5 })));
@@ -177,6 +181,10 @@ await t('p3: teacher clears hands', assertSucceeds(remove(ref(teacher, CL + '/ha
 const qk = () => pid();
 const ask = (sid, k, extra = {}, q = 'Why?') => update(ref(db, CL + '/qa'), { ['items/' + k]: { q, by: sid, t: ts(), ...extra }, ['last/' + sid]: { t: ts(), q: k } });
 await t('p3: ask while Q&A closed', assertFails(ask(S1, qk())));
+await t('p3: ask on an unlocked page (Q&A open, valid last marker)', assertFails((() => {
+  const k = qk();
+  return update(ref(db, CO + '/class/qa'), { ['items/' + k]: { q: 'Why?', by: S1, t: ts() }, ['last/' + S1]: { t: ts(), q: k } });
+})()));
 await t('p3: teacher opens Q&A', assertSucceeds(set(ref(teacher, CL + '/qa/open'), true)));
 const Q1 = qk();
 await t('p3: visitor asks', assertSucceeds(ask(S1, Q1)));

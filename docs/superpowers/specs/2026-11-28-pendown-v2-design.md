@@ -227,7 +227,10 @@ All under `/_v2/<id>/class/`, created and closed only by the owner on a locked p
 only their own entry, keyed by a random per-browser **student id** (`localStorage` `pendown.sid`, 16 chars
 `[a-z0-9]`; not the per-tab presence clientId). No login, so it is honesty-based: one vote per browser, and a
 student who clears storage gets a new id. Implementation plan: `docs/superpowers/plans/2026-12-07-pendown-v2-phase3.md`.
-Decisions: raised hands need a name (1–40 chars, saved in `localStorage` `pendown.name`), questions are anonymous;
+Decisions: raised hands need a name (1–40 chars, saved in `localStorage` `pendown.name`); no name is shown in the
+app next to a question, but each question is tagged with the student's per-browser id, which anyone reading the raw
+page data can link to a raised-hand name (votes likewise; any student can also change or remove another id's vote or
+hand — rules cannot tell browsers apart);
 poll question and options are visible to everyone, result bars after voting and for all once closed; hands and Q&A
 have an open/closed switch (closing hands clears the list); a new poll replaces the old one and clears its votes;
 students cannot delete their own `qa/last/<sid>` marker, so the 30 s limit cannot be reset by them; large-class

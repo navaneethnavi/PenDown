@@ -101,7 +101,11 @@ Pages you claimed stay claimed; to free one, delete its `meta/owner` (and `meta/
 
 No new console settings are needed.
 
-**Known limit:** large-class polling viewers (only if `pollFallback` is on) have no live connection and do not see
-class tools. Student ids are per browser and honesty-based (see `SECURITY.md`).
+**Known limits:**
+- Large-class polling viewers (only if `pollFallback` is on) have no live connection and do not see class tools.
+- Student ids are per browser and honesty-based (see `SECURITY.md`): a student can change or remove another
+  student's vote or raised hand.
+- Questions and votes show no name in the app but are **not anonymous**: anyone with the page link can read the raw
+  page data, where the same per-browser student id links a question or vote to that browser's raised-hand name.
 
 **Rollback:** revert the merge on `master`. The new rules can stay: they only add the `class` node.

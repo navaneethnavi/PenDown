@@ -314,6 +314,8 @@ summary {
   position: fixed;
   inset-inline: 0;
   bottom: max(1rem, env(safe-area-inset-bottom));
+  /* Above the class dock (20) and the follow pill (25): announce() is the dock's only error channel. */
+  z-index: 40;
   width: fit-content;
   margin: 0 auto;
   padding: 0.5rem 1rem;
@@ -779,6 +781,11 @@ body.presenting .pd-editor pre.code-block {
     width: auto;
     border-radius: 0.75rem 0.75rem 0 0;
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* The bottom sheet would sit under the Follow teacher pill: move the pill to the top while it shows. */
+  body:has(.class-dock:not([hidden])) .follow-resume {
+    top: max(0.75rem, env(safe-area-inset-top));
+    bottom: auto;
   }
 }
 body.presenting .class-dock {

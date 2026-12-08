@@ -223,7 +223,7 @@ Menu: owner sees **Class tools…** (between **Students follow me** and **Sign o
 
 - [x] **Step 1: Write failing tests:** unlocked → lock note and **Lock page** only; poll form starts with 2 option fields, **+ option** stops at 6; **Start poll** with one filled option shows "Add at least two options." and doesn't call `startPoll`; valid form calls `startPoll('2+2?', ['3','4'])`; open poll shows counts `b: 2` and total `2` from state; hands list order follows state, `Hands on` `aria-pressed` follows `handsOpen`; question **Hide** calls `markQuestion(id,'hidden')`, hidden section count; timer **Start** with `0` or `181` doesn't call `startTimer`, `5` calls `startTimer(5)`; names with markup render as text. `teacher.test.ts`: owner menu has **Class tools…**; non-owner doesn't.
 - [x] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5:** Commit `phase3: teacher class dock`.
+- [x] **Step 5:** Commit `phase3: teacher class dock`.
 
 ### Task 6: Wiring, lazy chunk, manual check
 
@@ -239,11 +239,11 @@ export function startClassUi(db: Database, pageId: string, host: HTMLElement, op
 `startClassUi`: one `watchClass` + `watchServerOffset`; builds the view for the current mode (`student`/`display` → `buildStudentView` with `display` flag, `teacher` → `buildTeacherView`), rebuilds on mode change, `off` destroys the view and hides the host. Teacher dock is visible when `showTeacher()` was called or `isActive(state)`; its **Hide** hides it until the next `showTeacher()`. A 1 s `setInterval` calls `view.tick(Date.now() + offset)` only while a timer is running or an ask cooldown is active. `stop()` removes listeners and the interval.
 `main.ts`: in `refresh()`, `const mode = classMode(access, meta, polling)`; if `mode !== 'off'` and not loaded, `import('./class/classUi')` once and start it; always `classUi?.setMode(mode, meta.locked)`. Menu action `classTools` → load if needed, then `showTeacher()`.
 
-- [ ] **Step 1:** Implement `classUi.ts` and the wiring.
-- [ ] **Step 2:** `npm test`, `npx tsc --noEmit` → PASS.
-- [ ] **Step 3:** `npm run build`; main chunk gzip ≤ 256,000 bytes; `grep -l askQuestion dist/assets/*.js` names a non-index chunk; `grep -c askQuestion dist/assets/index-*.js` → 0.
-- [ ] **Step 4: Manual check with emulators** (as Phase 2 Task 4: `npm run emulator` in the background, load rules into `ns=pendown-navi`, seed `_config/teachers/<uid>`, `npm run dev:emu`). Tabs: teacher (signed in, owner), student A, student B (phone width), teacher `?view`. Unlocked page: students see no dock; teacher's **Class tools…** shows the lock note. Lock → start a 3-option poll → A and B vote, teacher bars update live; A changes vote, counts don't double; reload A → still one vote; close poll → students see bars, buttons disabled. Hands on → A raises with a name, B raises; teacher list in order; close A's tab → A's hand disappears. Q&A on → A asks, second ask within 30 s shows "Wait N s"; teacher hides it → gone for students. Timer 1 min → all tabs show the same time (±1 s), "Time's up" at 0. Unlock while B is mid-vote → B's dock disappears, refused vote shows the closed message. `?view` tab shows timer and poll bars, no buttons. Stop the emulators afterwards (ports 9000, 9099, 4400, 4500 free).
-- [ ] **Step 5:** Commit `phase3: class tools wiring`.
+- [x] **Step 1:** Implement `classUi.ts` and the wiring.
+- [x] **Step 2:** `npm test`, `npx tsc --noEmit` → PASS.
+- [x] **Step 3:** `npm run build`; main chunk gzip ≤ 256,000 bytes; `grep -l askQuestion dist/assets/*.js` names a non-index chunk; `grep -c askQuestion dist/assets/index-*.js` → 0.
+- [ ] **Step 4: Manual check with emulators** (as Phase 2 Task 4: `npm run emulator` in the background, load rules into `ns=pendown-navi`, seed `_config/teachers/<uid>`, `npm run dev:emu`). Tabs: teacher (signed in, owner), student A, student B (phone width), teacher `?view`. Unlocked page: students see no dock; teacher's **Class tools…** shows the lock note. Lock → start a 3-option poll → A and B vote, teacher bars update live; A changes vote, counts don't double; reload A → still one vote; close poll → students see bars, buttons disabled. Hands on → A raises with a name, B raises; teacher list in order; close A's tab → A's hand disappears. Q&A on → A asks, second ask within 30 s shows "Wait N s"; teacher hides it → gone for students. Timer 1 min → all tabs show the same time (±1 s), "Time's up" at 0. Unlock while B is mid-vote → B's dock disappears, refused vote shows the closed message. `?view` tab shows timer and poll bars, no buttons. Stop the emulators afterwards (ports 9000, 9099, 4400, 4500 free). (not run by the agents — the dev-server preview could not be started; see README 'Releasing Phase 3')
+- [x] **Step 5:** Commit `phase3: class tools wiring`.
 
 ### Task 7: Release prep
 
@@ -251,5 +251,5 @@ export function startClassUi(db: Database, pageId: string, host: HTMLElement, op
 
 - [x] **Step 1:** Run everything: `npm test`, `npm run test:rules`, `npm run test:sync`, `npx tsc --noEmit`, `npm run build` → all pass; main chunk ≤ 256,000 bytes gzipped; class code only in a lazy chunk.
 - [x] **Step 2:** README "Releasing Phase 3" — user steps in order: (1) `npm run test:rules` → "0 failed", publish `database.rules.json` in the console (rules first: they only add the `class` node, the live site keeps working); (2) merge the PR, wait for the deploy; (3) on the live site: sign in, open a page you own, **Lock**, ⋯ → **Class tools…**, run a 1-minute timer and a test poll with a phone as student. No new console settings. Known limit: large-class polling viewers (if `pollFallback` is on) don't see class tools. Rollback: revert the merge; rules can stay.
-- [ ] **Step 3:** Final whole-branch review (fresh reviewer, most capable model); fix Critical/Important with a failing test first, as in Phases 1–2.
+- [x] **Step 3:** Final whole-branch review (fresh reviewer, most capable model); fix Critical/Important with a failing test first, as in Phases 1–2.
 - [x] **Step 4:** Commit `phase3: release notes`. **Stop and ask the user** before pushing `phase3` or opening the PR.

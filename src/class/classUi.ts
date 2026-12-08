@@ -32,10 +32,18 @@ export function withTimeout<T>(p: Promise<T>, ms = ACTION_TIMEOUT_MS): Promise<T
   });
 }
 
-/** The teacher dock shows when asked for, or while anything is running. */
-export function teacherVisible(requested: boolean, state: ClassState, hiddenByUser = false): boolean {
+/**
+ * The teacher dock shows when asked for, or while anything is running on a locked page
+ * (leftover class data on an unlocked page does not pop it up).
+ */
+export function teacherVisible(
+  requested: boolean,
+  state: ClassState,
+  pageLocked: boolean,
+  hiddenByUser = false,
+): boolean {
   if (hiddenByUser) return false;
-  return requested || isActive(state);
+  return requested || (pageLocked && isActive(state));
 }
 
 export function startClassUi(
@@ -58,17 +66,19 @@ export function startClassUi(
   const serverNow = () => Date.now() + offset;
   const w = <T>(p: Promise<T>) => withTimeout(p);
 
-  function needsTick(): boolean {
+  /** `now` is the server time the caller just showed, so the stop check matches the display. */
+  function needsTick(now = serverNow()): boolean {
     if (!view) return false;
     if (Date.now() < askUntil) return true;
-    return state.timer !== null && remainingMs(state.timer, serverNow()) > 0;
+    return state.timer !== null && remainingMs(state.timer, now) > 0;
   }
 
   function syncInterval(): void {
     if (needsTick() && interval === undefined) {
       interval = setInterval(() => {
-        view?.tick(serverNow());
-        if (!needsTick()) {
+        const now = serverNow(); // read once: tick and stop check must agree, or it can stop at 0:01
+        view?.tick(now);
+        if (!needsTick(now)) {
           clearInterval(interval);
           interval = undefined;
         }
@@ -81,9 +91,9 @@ export function startClassUi(
 
   function paint(): void {
     if (!view) return;
-    if (mode === 'teacher') host.hidden = !teacherVisible(teacherRequested, state, hiddenByUser);
+    if (mode === 'teacher') host.hidden = !teacherVisible(teacherRequested, state, pageLocked, hiddenByUser);
     view.update(state, pageLocked);
-    if (mode === 'teacher') host.hidden = !teacherVisible(teacherRequested, state, hiddenByUser);
+    if (mode === 'teacher') host.hidden = !teacherVisible(teacherRequested, state, pageLocked, hiddenByUser);
     view.tick(serverNow());
     syncInterval();
   }
