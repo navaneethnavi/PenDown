@@ -12,7 +12,8 @@ import { decidePoll, pollStore } from './sync/pollStore';
 import { createEditor } from './editor/editor';
 import { copyText } from './editor/clipboard';
 import { download, exportFileName, toPlainText } from './export/text';
-import { buildHeader } from './ui/header';
+import { buildHeader, showToast } from './ui/header';
+import { holdIfOffline } from './offline';
 import { buildToolbar } from './ui/toolbar';
 import { applyScheme } from './ui/theme';
 import { onValue, ref, set } from 'firebase/database';
@@ -39,8 +40,37 @@ function showProblem(msg: string): void {
   loading.hidden = false;
 }
 
+/** Production only: the dev server has no service worker. */
+function startAppShell(): void {
+  if (!import.meta.env.PROD) return;
+  void import('./pwa').then(
+    (m) =>
+      m.registerServiceWorker({
+        sw: navigator.serviceWorker,
+        base: import.meta.env.BASE_URL,
+        announce: (msg) => showToast($('status'), msg, 8000),
+      }),
+    () => {},
+  );
+}
+
 async function start(): Promise<void> {
   applyScheme();
+  startAppShell();
+
+  // The app shell can open offline (service worker), but page data needs the database.
+  const offline = holdIfOffline({
+    online: navigator.onLine,
+    show: (msg) => {
+      $('loading').hidden = true;
+      const banner = $('banner');
+      banner.textContent = msg;
+      banner.hidden = false;
+    },
+    onOnline: (fn) => window.addEventListener('online', fn, { once: true }),
+    reload: () => location.reload(),
+  });
+  if (offline) return;
   const raw = location.hash.replace(/#/g, '');
   let { pageId, view } = parseHash(location.hash);
 
