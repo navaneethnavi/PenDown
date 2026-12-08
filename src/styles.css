@@ -314,6 +314,8 @@ summary {
   position: fixed;
   inset-inline: 0;
   bottom: max(1rem, env(safe-area-inset-bottom));
+  /* Above the class dock (20) and the follow pill (25): announce() is the dock's only error channel. */
+  z-index: 40;
   width: fit-content;
   margin: 0 auto;
   padding: 0.5rem 1rem;
@@ -610,4 +612,261 @@ body.presenting .pd-editor pre.code-block {
   font: 600 1rem system-ui, sans-serif;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
   cursor: pointer;
+}
+
+/* ---------- class dock (students / projector) ---------- */
+.class-dock {
+  position: fixed;
+  inset-inline-end: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
+  font: 1rem/1.4 system-ui, sans-serif;
+}
+.class-dock[hidden] {
+  display: none;
+}
+.class-head {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 1rem;
+  background: transparent;
+  color: var(--fg);
+  border: 0;
+  font: 600 1rem system-ui, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+.class-head::after {
+  content: '\25BE';
+  margin-inline-start: auto;
+}
+.class-head[aria-expanded='false']::after {
+  content: '\25B4';
+}
+.class-body {
+  padding: 0 1rem 1rem;
+}
+.class-display .class-body {
+  padding-top: 1rem;
+}
+.class-sec {
+  margin-top: 0.75rem;
+}
+.class-sec[hidden],
+.class-body[hidden] {
+  display: none;
+}
+.class-h {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+.class-timer {
+  font: 700 2rem/1 var(--mono);
+}
+.class-timer.done {
+  color: #c62828;
+}
+.class-timer-note {
+  margin-inline-start: 0.6rem;
+  font-weight: 600;
+}
+.poll-opts,
+.qa-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.poll-opt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.poll-btn,
+.hand-toggle,
+.qa-ask {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.poll-btn {
+  flex: 1 1 100%;
+  text-align: start;
+}
+.poll-btn[aria-pressed='true'],
+.hand-toggle[aria-pressed='true'] {
+  background: var(--pressed);
+  border-color: var(--accent);
+}
+.class-dock button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.poll-bar {
+  flex: 1 1 0;
+  height: 0.6rem;
+  background: var(--line);
+  border-radius: 0.3rem;
+  overflow: hidden;
+}
+.poll-fill {
+  height: 100%;
+  background: var(--accent);
+}
+.poll-count {
+  min-width: 1.5rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.hand-name,
+.qa-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 0.4rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+.hand-name[hidden] {
+  display: none;
+}
+.class-error {
+  margin: 0.3rem 0 0;
+  color: #c62828;
+  font-size: 0.9rem;
+}
+.class-error:empty {
+  display: none;
+}
+.class-note {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+}
+.qa-item {
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.qa-tag {
+  margin-inline-start: 0.5rem;
+  padding: 0 0.4rem;
+  border-radius: 0.6rem;
+  background: var(--pressed);
+  font-size: 0.8rem;
+}
+@media (max-width: 599px) {
+  .class-dock {
+    inset-inline: 0;
+    bottom: 0;
+    width: auto;
+    border-radius: 0.75rem 0.75rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* The bottom sheet would sit under the Follow teacher pill: move the pill to the top while it shows. */
+  body:has(.class-dock:not([hidden])) .follow-resume {
+    top: max(0.75rem, env(safe-area-inset-top));
+    bottom: auto;
+  }
+}
+body.presenting .class-dock {
+  display: block;
+}
+body.presenting .class-dock[hidden] {
+  display: none;
+}
+body.presenting .class-timer {
+  font-size: clamp(2.5rem, 6vw, 5rem);
+}
+@media print {
+  .class-dock {
+    display: none !important;
+  }
+}
+
+/* ---------- teacher class dock ---------- */
+.class-teacher .class-body {
+  padding-top: 0.5rem;
+}
+.class-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.class-btn {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.class-btn[aria-pressed='true'] {
+  background: var(--pressed);
+  border-color: var(--accent);
+}
+.poll-q-input,
+.poll-opt-input,
+.timer-mins {
+  box-sizing: border-box;
+  min-height: 44px;
+  margin-bottom: 0.4rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+.poll-q-input,
+.poll-opt-input {
+  display: block;
+  width: 100%;
+}
+.timer-mins {
+  width: 6rem;
+  margin-bottom: 0;
+}
+.poll-form[hidden],
+.poll-live[hidden],
+.timer-run[hidden],
+.class-btn[hidden] {
+  display: none;
+}
+.poll-live .poll-text {
+  flex: 1 1 100%;
+}
+.hand-list {
+  margin: 0.4rem 0;
+  padding-inline-start: 1.5rem;
+}
+.qa-item .class-btn {
+  margin-inline-start: 0.4rem;
+  min-height: 36px;
+}
+.qa-hidden {
+  margin-top: 0.4rem;
 }

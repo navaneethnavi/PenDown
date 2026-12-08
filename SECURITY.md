@@ -67,6 +67,30 @@ content, which anyone with an unlocked link can change, is never turned into run
 - In the "who's here" list, only the page owner can appear as `teacher`.
 - `/_config/public` is the one readable part of `/_config`; it holds only non-secret switches (poll fallback).
 
+## Classroom tools (Phase 3)
+
+- Only the page owner can start, close or clear a poll, open, close or clear hands and Q&A, mark questions answered or
+  hidden, or run the timer (opening a tool needs a locked page). The database checks this, not just the app. The
+  student entries listed below are the only other writes under `class`.
+- Students (anyone with the link, signed in or not) can write only while the page is **locked** and the tool is **open**:
+  a vote per student id (which they can change), raising and lowering their own hand, and new questions. If the
+  teacher unlocks the page or closes the tool, the write is refused.
+- Student ids (16 letters/digits, kept in the browser) are honesty-based: the database cannot tell browsers apart. A
+  student who clears browser storage, or who writes under another id, gets a new id and can vote again or ask more.
+  For the same reason **any student can change or remove another student id's vote or raised hand** while the tool is
+  open (they would have to read that id from the page data first). This is meant for a classroom, not for exams or
+  secret ballots.
+- Everything under `class` (questions, raised-hand names, votes) is readable by anyone who has the page link. The app
+  shows no name next to a question or vote, but they are **not anonymous**: the same per-browser student id keys the
+  raised hand (`hands/list/<id>`, which stores the typed name), the vote (`votes/<id>`), the question limit marker
+  (`qa/last/<id>`) and the `by` field of each question, so anyone reading the raw page data can link a question or a
+  vote to a raised-hand name.
+- Each student id can ask one question per 30 seconds, and one question per write. A student cannot delete their own
+  "last asked" marker (only the owner can), so the 30-second limit cannot be reset by that id. Only the owner can mark a
+  question answered or hidden; nobody else can edit or delete a question.
+- Lengths are limited (question 280, name 40, poll question 200, option 80, timer 1 minute to 3 hours) and every time
+  uses the server clock.
+
 ## Known limits
 
 - Anyone who has (or guesses) the link of an **unlocked** page can still **edit** it, or add text that removes all

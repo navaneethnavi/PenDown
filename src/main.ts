@@ -23,6 +23,7 @@ import type { TeacherUser } from './auth/auth';
 import { buildTeacherMenu, editErrorMessage } from './ui/teacher';
 import { openShareDialog, shareLinks } from './ui/share';
 import { enterPresentation } from './ui/present';
+import { classMode } from './class/mode';
 import { startFollowing, startLeading } from './follow';
 
 /** Characters Firebase does not allow in a key, plus control characters. */
@@ -156,9 +157,33 @@ async function start(): Promise<void> {
     return auth;
   };
 
+  // Classroom tools are a separate chunk, loaded the first time a mode needs them.
+  let classUi: import('./class/classUi').ClassUi | null = null;
+  let classLoading: Promise<void> | null = null;
+  const ensureClassUi = (): Promise<void> => {
+    classLoading ??= import('./class/classUi').then(
+      (m) => {
+        classUi = m.startClassUi(db, pid, $('class-dock'), {
+          announce: (msg) => header.announce(msg),
+          lock: () => setLocked(db, pid, true),
+        });
+        refresh();
+      },
+      (e) => {
+        classLoading = null;
+        console.error(e);
+        header.announce('Class tools could not load. Check the connection.');
+      },
+    );
+    return classLoading;
+  };
+
   const menu = buildTeacherMenu(header.moreSlot, {
     share: () => void openShareDialog(shareLinks(location, pageId), meta.locked),
     present: () => enterPresentation(),
+    classTools: () => {
+      void ensureClassUi().then(() => classUi?.showTeacher());
+    },
     signIn: async () => {
       try {
         await (await ensureAuth()).signIn();
@@ -248,6 +273,9 @@ async function start(): Promise<void> {
     notice.hidden = !notice.textContent;
     menu.update({ user, meta, access, follow });
     updateFollow();
+    const mode = classMode(access, meta, polling);
+    if (mode !== 'off' && metaKnown) void ensureClassUi();
+    classUi?.setMode(metaKnown ? mode : 'off', meta.locked);
   }
 
   if (!polling) {
