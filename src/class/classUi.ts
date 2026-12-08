@@ -33,7 +33,8 @@ export function withTimeout<T>(p: Promise<T>, ms = ACTION_TIMEOUT_MS): Promise<T
 }
 
 /** The teacher dock shows when asked for, or while anything is running. */
-export function teacherVisible(requested: boolean, state: ClassState): boolean {
+export function teacherVisible(requested: boolean, state: ClassState, hiddenByUser = false): boolean {
+  if (hiddenByUser) return false;
   return requested || isActive(state);
 }
 
@@ -49,6 +50,7 @@ export function startClassUi(
   let pageLocked = false;
   let view: ClassView | null = null;
   let teacherRequested = false;
+  let hiddenByUser = false;
   let askUntil = 0;
   let interval: ReturnType<typeof setInterval> | undefined;
   let stopped = false;
@@ -79,9 +81,9 @@ export function startClassUi(
 
   function paint(): void {
     if (!view) return;
-    if (mode === 'teacher') host.hidden = !teacherVisible(teacherRequested, state);
+    if (mode === 'teacher') host.hidden = !teacherVisible(teacherRequested, state, hiddenByUser);
     view.update(state, pageLocked);
-    if (mode === 'teacher') host.hidden = !teacherVisible(teacherRequested, state);
+    if (mode === 'teacher') host.hidden = !teacherVisible(teacherRequested, state, hiddenByUser);
     view.tick(serverNow());
     syncInterval();
   }
@@ -134,6 +136,7 @@ export function startClassUi(
           lock: () => w(opts.lock()),
           hide: () => {
             teacherRequested = false;
+            hiddenByUser = true;
             host.hidden = true;
           },
         },
@@ -158,6 +161,8 @@ export function startClassUi(
       pageLocked = locked;
       if (next !== mode) {
         destroyView();
+        teacherRequested = false;
+        hiddenByUser = false;
         mode = next;
         if (mode !== 'off') build();
       } else {
@@ -167,6 +172,7 @@ export function startClassUi(
     showTeacher() {
       if (stopped || mode !== 'teacher') return;
       teacherRequested = true;
+      hiddenByUser = false;
       paint();
     },
     stop() {
