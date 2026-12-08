@@ -1,9 +1,9 @@
 import type { Editor } from '@tiptap/core';
-import { isSafeHref } from '../editor/extensions';
+import { type Alignment, isSafeHref } from '../editor/extensions';
 import { safeLang } from '../editor/codeBlock';
 
 type Item =
-  | { kind: 'toggle'; label: string; text: string; run: (e: Editor) => void; active: (e: Editor) => boolean; cls?: string }
+  | { kind: 'toggle'; label: string; text: string; run: (e: Editor) => void; active: (e: Editor) => boolean; cls?: string; icon?: () => SVGElement }
   | { kind: 'action'; label: string; text: string; run: (e: Editor) => void; cls?: string }
   | { kind: 'color'; label: string; text: string; apply: (e: Editor, c: string) => void; cls?: string }
   | { kind: 'lang' };
@@ -34,6 +34,15 @@ const GROUPS: { label: string; items: Item[] }[] = [
     ],
   },
   {
+    label: 'Alignment',
+    items: [
+      align('left', 'Align left'),
+      align('center', 'Align center'),
+      align('right', 'Align right'),
+      align('justify', 'Justify'),
+    ],
+  },
+  {
     label: 'Code',
     items: [
       { kind: 'toggle', label: 'Inline code', text: '`x`', cls: 'mono', run: (e) => e.chain().focus().toggleCode().run(), active: (e) => e.isActive('code') },
@@ -56,6 +65,40 @@ const GROUPS: { label: string; items: Item[] }[] = [
     ],
   },
 ];
+
+function align(a: Alignment, label: string): Item {
+  return {
+    kind: 'toggle',
+    label,
+    text: '',
+    cls: 'icon',
+    icon: () => alignIcon(a),
+    run: (e) => e.chain().focus().setTextAlign(a).run(),
+    active: (e) => e.isActive({ textAlign: a }),
+  };
+}
+
+/** Four lines drawn the way the alignment lays out text (built with DOM calls, no markup strings). */
+function alignIcon(a: Alignment): SVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const widths = a === 'justify' ? [16, 16, 16, 10] : [16, 10, 14, 8];
+  widths.forEach((w, i) => {
+    const x = a === 'center' ? (20 - w) / 2 : a === 'right' ? 18 - w : 2;
+    const line = document.createElementNS(NS, 'line');
+    line.setAttribute('x1', String(x));
+    line.setAttribute('x2', String(x + w));
+    line.setAttribute('y1', String(4 + i * 4));
+    line.setAttribute('y2', String(4 + i * 4));
+    svg.append(line);
+  });
+  return svg;
+}
 
 function editLink(e: Editor): void {
   const prev = (e.getAttributes('link').href as string | undefined) ?? 'https://';
@@ -130,6 +173,7 @@ export function buildToolbar(host: HTMLElement, editor: Editor): void {
         group.append(wrap);
       } else {
         const b = button(it.label, it.text, it.cls);
+        if (it.kind === 'toggle' && it.icon) b.append(it.icon());
         b.addEventListener('click', () => it.run(editor));
         if (it.kind === 'toggle') {
           b.setAttribute('aria-pressed', 'false');

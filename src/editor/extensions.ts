@@ -5,8 +5,13 @@ import Link from '@tiptap/extension-link';
 import TextStyle from '@tiptap/extension-text-style';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
+import TextAlign from '@tiptap/extension-text-align';
 import { FontSize, SafeHighlight, TextColor } from './styleAttrs';
 import { PenCodeBlock } from './codeBlock';
+
+/** Block alignments the editor offers; "left" is the default and is not written out. */
+export const ALIGNMENTS = ['left', 'center', 'right', 'justify'] as const;
+export type Alignment = (typeof ALIGNMENTS)[number];
 
 /** The Yjs field the editor's Collaboration extension and the migration both use. */
 export const YDOC_FIELD = 'default';
@@ -28,6 +33,28 @@ const SafeLink = Link.extend({
     };
   },
 });
+
+/**
+ * Text alignment that checks the stored value on render as well as on parse:
+ * a crafted Yjs update could hold any string, and it must never reach a style
+ * attribute. The default (left) writes no style, so right-to-left text stays right.
+ */
+const SafeTextAlign = TextAlign.extend({
+  addGlobalAttributes() {
+    return (this.parent?.() ?? []).map((g) => ({
+      ...g,
+      attributes: {
+        textAlign: {
+          ...g.attributes.textAlign,
+          renderHTML: (a: { textAlign?: unknown }) =>
+            isAlignment(a.textAlign) && a.textAlign !== 'left' ? { style: `text-align: ${a.textAlign}` } : {},
+        },
+      },
+    }));
+  },
+});
+
+export const isAlignment = (v: unknown): v is Alignment => (ALIGNMENTS as readonly unknown[]).includes(v);
 
 export const isSafeHref = (href: string) => SAFE_LINK.test(href.trim());
 
@@ -51,5 +78,7 @@ export function baseExtensions(): Extensions {
     SafeHighlight.configure({ multicolor: true }),
     TaskList,
     TaskItem.configure({ nested: true }),
+    // Only these four values are ever parsed or rendered, so page content cannot inject CSS.
+    SafeTextAlign.configure({ types: ['heading', 'paragraph'], alignments: [...ALIGNMENTS], defaultAlignment: 'left' }),
   ];
 }

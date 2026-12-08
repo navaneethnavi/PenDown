@@ -1,10 +1,11 @@
 import type { JSONContent } from '@tiptap/core';
-import { isSafeHref } from '../editor/extensions';
+import { isAlignment, isSafeHref } from '../editor/extensions';
 import { safeLang } from '../editor/codeBlock';
 
 /**
  * Page → Markdown. Colour, size, highlight and underline have no Markdown
- * form and are dropped. Loaded only when the user exports.
+ * form and are dropped. Centred, right and justified blocks are wrapped in an
+ * HTML `<div align>`, which GitHub and most Markdown viewers honour. Loaded only when the user exports.
  */
 export function toMarkdown(doc: JSONContent): string {
   const body = blocks(doc.content ?? []).join('\n\n');
@@ -87,6 +88,17 @@ function block(n: JSONContent): string {
   }
 }
 
+/** Wraps a block in `<div align>` when it is not left-aligned (only the four known values). */
+function aligned(n: JSONContent, md: string): string {
+  const a = n.attrs?.textAlign;
+  if (!isAlignment(a) || a === 'left') return md;
+  return `<div align="${a}">
+
+${md}
+
+</div>`;
+}
+
 function blocks(nodes: JSONContent[]): string[] {
-  return nodes.map(block);
+  return nodes.map((n) => aligned(n, block(n)));
 }
