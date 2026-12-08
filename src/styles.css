@@ -229,6 +229,10 @@ summary {
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
+/* Read-only pages hide the bar; the display rule above would otherwise beat [hidden]. */
+.toolbar[hidden] {
+  display: none;
+}
 .toolbar::-webkit-scrollbar {
   display: none;
 }

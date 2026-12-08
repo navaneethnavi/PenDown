@@ -130,6 +130,10 @@ export function buildToolbar(host: HTMLElement, editor: Editor): void {
   host.setAttribute('aria-label', 'Formatting');
   host.setAttribute('focusgroup', 'toolbar wrap');
   const updaters: Array<() => void> = [];
+  // The bar is hidden on read-only pages, but never let a control edit one anyway.
+  const ifEditable = (fn: () => void) => () => {
+    if (editor.isEditable) fn();
+  };
 
   GROUPS.forEach((g, gi) => {
     if (gi) {
@@ -147,11 +151,11 @@ export function buildToolbar(host: HTMLElement, editor: Editor): void {
         sel.title = 'Code language';
         sel.setAttribute('aria-label', 'Code language');
         for (const l of LANGS) sel.add(new Option(l || 'plain', l));
-        sel.addEventListener('change', () => {
+        sel.addEventListener('change', ifEditable(() => {
           const language = sel.value || null;
           if (editor.isActive('codeBlock')) editor.chain().focus().updateAttributes('codeBlock', { language }).run();
           else editor.chain().focus().setCodeBlock({ language: language ?? '' }).run();
-        });
+        }));
         updaters.push(() => {
           const inCode = editor.isActive('codeBlock');
           sel.value = inCode ? safeLang(editor.getAttributes('codeBlock').language) : '';
@@ -168,13 +172,13 @@ export function buildToolbar(host: HTMLElement, editor: Editor): void {
         input.type = 'color';
         input.value = it.cls === 'hl' ? '#fff59d' : '#d32f2f';
         input.setAttribute('aria-label', it.label);
-        input.addEventListener('input', () => it.apply(editor, input.value));
+        input.addEventListener('input', ifEditable(() => it.apply(editor, input.value)));
         wrap.append(span, input);
         group.append(wrap);
       } else {
         const b = button(it.label, it.text, it.cls);
         if (it.kind === 'toggle' && it.icon) b.append(it.icon());
-        b.addEventListener('click', () => it.run(editor));
+        b.addEventListener('click', ifEditable(() => it.run(editor)));
         if (it.kind === 'toggle') {
           b.setAttribute('aria-pressed', 'false');
           updaters.push(() => b.setAttribute('aria-pressed', String(it.active(editor))));
