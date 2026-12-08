@@ -862,6 +862,48 @@ body.presenting .pd-editor pre.code-block {
     bottom: auto;
   }
 }
+/* Teacher, dock hidden: a small button with raised hands and new questions; tap to reopen. */
+.class-peek {
+  position: fixed;
+  inset-inline-end: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  min-block-size: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--fg);
+  font: 600 1rem system-ui, sans-serif;
+  white-space: pre;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.22);
+  cursor: pointer;
+}
+.class-peek[hidden] {
+  display: none;
+}
+.class-peek.pulse {
+  animation: class-peek-pulse 0.6s ease-in-out 3;
+}
+@keyframes class-peek-pulse {
+  50% {
+    transform: scale(1.12);
+    background: var(--accent);
+    color: var(--bg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .class-peek.pulse {
+    animation: none;
+    background: var(--accent);
+    color: var(--bg);
+  }
+}
+@media print {
+  .class-peek {
+    display: none !important;
+  }
+}
 body.presenting .class-dock {
   display: block;
 }

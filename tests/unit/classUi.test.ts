@@ -10,7 +10,7 @@ vi.mock('../../src/class/classDb', () => ({
   startPoll: vi.fn(() => new Promise(() => {})), // never settles, like an offline write
 }));
 
-import { startClassUi, teacherVisible, withTimeout, ACTION_TIMEOUT_MS } from '../../src/class/classUi';
+import { peekCounts, startClassUi, teacherVisible, withTimeout, ACTION_TIMEOUT_MS } from '../../src/class/classUi';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -131,5 +131,81 @@ describe('timer interval', () => {
     expect(host.textContent).toContain("Time's up");
     ui.stop();
     spy.mockRestore();
+  });
+});
+
+describe('hidden dock indicator', () => {
+  const hand = (sid: string, name: string, t: number) => ({ sid, name, t });
+  const q = (id: string, t: number, state: '' | 'answered' | 'hidden' = '') => ({ id, q: 'Why?', by: 'x', t, state });
+
+  function setup() {
+    const wrap = document.createElement('div');
+    const host = document.createElement('aside');
+    wrap.append(host);
+    document.body.append(wrap);
+    const announce = vi.fn();
+    const ui = startClassUi({} as any, 'pg', host, { announce, lock: async () => {} });
+    ui.setMode('teacher', true);
+    const peek = () => wrap.querySelector<HTMLButtonElement>('.class-peek');
+    const hide = () => host.querySelector<HTMLButtonElement>('.class-hide')!.click();
+    return { wrap, host, ui, announce, peek, hide };
+  }
+
+  it('counts raised hands and new questions (not answered or hidden)', () => {
+    expect(peekCounts({ ...EMPTY_CLASS, hands: [hand('a', 'A', 1)], questions: [q('1', 1), q('2', 2, 'answered'), q('3', 3, 'hidden')] }))
+      .toEqual({ hands: 1, questions: 1 });
+  });
+
+  it('is not shown while the dock is visible', () => {
+    const { ui, peek, wrap } = setup();
+    (globalThis as any).__push({ ...EMPTY_CLASS, handsOpen: true, hands: [hand('a', 'Asha', 1)] });
+    expect(peek()?.hidden ?? true).toBe(true);
+    ui.stop();
+    wrap.remove();
+  });
+
+  it('shows counts after Hide, announces new arrivals, and reopens the dock', () => {
+    const { ui, host, announce, peek, hide, wrap } = setup();
+    (globalThis as any).__push({ ...EMPTY_CLASS, handsOpen: true, qaOpen: true });
+    hide();
+    expect(host.hidden).toBe(true);
+    expect(announce).not.toHaveBeenCalled();
+    (globalThis as any).__push({ ...EMPTY_CLASS, handsOpen: true, qaOpen: true, hands: [hand('a', 'Asha', 1)] });
+    expect(peek()!.hidden).toBe(false);
+    expect(peek()!.textContent).toContain('✋ 1');
+    expect(announce).toHaveBeenLastCalledWith('Asha raised a hand');
+    (globalThis as any).__push({ ...EMPTY_CLASS, handsOpen: true, qaOpen: true, hands: [hand('a', 'Asha', 1)], questions: [q('1', 2)] });
+    expect(peek()!.textContent).toContain('? 1');
+    expect(announce).toHaveBeenLastCalledWith('New question');
+    expect(peek()!.getAttribute('aria-label')).toBe('Class tools: 1 hand raised, 1 new question');
+    peek()!.click();
+    expect(host.hidden).toBe(false);
+    expect(peek()!.hidden).toBe(true);
+    ui.stop();
+    expect(wrap.querySelector('.class-peek')).toBeNull();
+    wrap.remove();
+  });
+
+  it('stays visible after Hide while something is running, even with zero counts', () => {
+    const { ui, peek, hide, wrap } = setup();
+    (globalThis as any).__push({ ...EMPTY_CLASS, qaOpen: true });
+    hide();
+    expect(peek()!.hidden).toBe(false);
+    (globalThis as any).__push(EMPTY_CLASS);
+    expect(peek()!.hidden).toBe(true);
+    ui.stop();
+    wrap.remove();
+  });
+
+  it('does not announce what was already there when the dock was hidden, and is absent for students', () => {
+    const { ui, announce, hide, peek, wrap } = setup();
+    (globalThis as any).__push({ ...EMPTY_CLASS, handsOpen: true, hands: [hand('a', 'Asha', 1)] });
+    hide();
+    (globalThis as any).__push({ ...EMPTY_CLASS, handsOpen: true, hands: [hand('a', 'Asha', 1)] });
+    expect(announce).not.toHaveBeenCalled();
+    ui.setMode('student', true);
+    expect(peek()?.hidden ?? true).toBe(true);
+    ui.stop();
+    wrap.remove();
   });
 });

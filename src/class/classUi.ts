@@ -46,6 +46,15 @@ export function teacherVisible(
   return requested || (pageLocked && isActive(state));
 }
 
+/** What the hidden-dock button counts: raised hands, and questions not yet answered or hidden. */
+export function peekCounts(s: ClassState): { hands: number; questions: number } {
+  return { hands: s.hands.length, questions: s.questions.filter((q) => q.state === '').length };
+}
+
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 export function startClassUi(
   db: Database,
   pageId: string,
@@ -62,6 +71,18 @@ export function startClassUi(
   let askUntil = 0;
   let interval: ReturnType<typeof setInterval> | undefined;
   let stopped = false;
+
+  // Teacher only: while the dock is hidden, a small button shows raised hands and new questions.
+  const peek = document.createElement('button');
+  peek.type = 'button';
+  peek.className = 'class-peek no-print';
+  peek.hidden = true;
+  peek.addEventListener('click', () => api.showTeacher());
+  host.after(peek);
+  let peekTimer: ReturnType<typeof setTimeout> | undefined;
+  let seenHands = new Set<string>();
+  let seenQuestions = new Set<string>();
+  let dockWasHidden = false;
 
   const serverNow = () => Date.now() + offset;
   const w = <T>(p: Promise<T>) => withTimeout(p);
@@ -96,6 +117,43 @@ export function startClassUi(
     if (mode === 'teacher') host.hidden = !teacherVisible(teacherRequested, state, pageLocked, hiddenByUser);
     view.tick(serverNow());
     syncInterval();
+    paintPeek();
+  }
+
+  function paintPeek(): void {
+    if (mode !== 'teacher' || !view) {
+      peek.hidden = true;
+      dockWasHidden = false;
+      return;
+    }
+    const newHands = state.hands.filter((h) => !seenHands.has(h.sid));
+    const newQuestions = state.questions.filter((q) => q.state === '' && !seenQuestions.has(q.id));
+    seenHands = new Set(state.hands.map((h) => h.sid));
+    seenQuestions = new Set(state.questions.map((q) => q.id));
+
+    const c = peekCounts(state);
+    peek.hidden = !(host.hidden && pageLocked && (c.hands > 0 || c.questions > 0 || isActive(state)));
+    peek.textContent = `Class  ✋ ${c.hands} · ? ${c.questions}`;
+    peek.setAttribute(
+      'aria-label',
+      `Class tools: ${plural(c.hands, 'hand raised', 'hands raised')}, ${plural(c.questions, 'new question', 'new questions')}`,
+    );
+
+    // Tell the teacher only about arrivals that came in while the dock was already hidden.
+    if (!peek.hidden && dockWasHidden && (newHands.length > 0 || newQuestions.length > 0)) {
+      const parts: string[] = [];
+      if (newHands.length === 1) parts.push(`${newHands[0].name} raised a hand`);
+      else if (newHands.length > 1) parts.push(plural(newHands.length, 'hand raised', 'hands raised'));
+      if (newQuestions.length === 1) parts.push('New question');
+      else if (newQuestions.length > 1) parts.push(plural(newQuestions.length, 'new question', 'new questions'));
+      opts.announce(parts.join(' · '));
+      peek.classList.remove('pulse');
+      void peek.offsetWidth; // restart the animation
+      peek.classList.add('pulse');
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => peek.classList.remove('pulse'), 2000);
+    }
+    dockWasHidden = host.hidden;
   }
 
   function destroyView(): void {
@@ -103,6 +161,8 @@ export function startClassUi(
     view = null;
     host.replaceChildren();
     host.hidden = true;
+    peek.hidden = true;
+    dockWasHidden = false;
     syncInterval();
   }
 
@@ -148,6 +208,7 @@ export function startClassUi(
             teacherRequested = false;
             hiddenByUser = true;
             host.hidden = true;
+            paintPeek();
           },
         },
         { announce: opts.announce },
@@ -165,7 +226,7 @@ export function startClassUi(
     paint();
   });
 
-  return {
+  const api: ClassUi = {
     setMode(next, locked) {
       if (stopped) return;
       pageLocked = locked;
@@ -173,6 +234,8 @@ export function startClassUi(
         destroyView();
         teacherRequested = false;
         hiddenByUser = false;
+        seenHands = new Set();
+        seenQuestions = new Set();
         mode = next;
         if (mode !== 'off') build();
       } else {
@@ -190,6 +253,9 @@ export function startClassUi(
       offWatch();
       offOffset();
       destroyView();
+      clearTimeout(peekTimer);
+      peek.remove();
     },
   };
+  return api;
 }
