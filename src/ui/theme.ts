@@ -43,9 +43,17 @@ export function renderedScheme(): Scheme {
   return stored() ?? systemScheme();
 }
 
+/** Title-bar colour of the installed app: the page background (--bg) of each scheme. */
+export const THEME_COLORS: Record<Scheme, string> = { light: '#ffffff', dark: '#15171a' };
+
 export function applyScheme(): void {
   const m = meta();
-  if (m) m.content = stored() ?? 'light dark';
+  const s = stored();
+  if (m) m.content = s ?? 'light dark';
+  // index.html has one theme-color per system scheme; a manual choice applies to both.
+  for (const t of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    t.content = THEME_COLORS[s ?? ((t.getAttribute('media') ?? '').includes('dark') ? 'dark' : 'light')];
+  }
 }
 
 /** Switch to the opposite of what is shown. Choosing the device's own scheme clears the override. */

@@ -14,6 +14,16 @@ export interface Header {
   moreSlot: HTMLElement;
 }
 
+const toastTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+/** Show a short plain-text message in the #status toast. */
+export function showToast(status: HTMLElement, msg: string, ms = 2500): void {
+  status.textContent = msg;
+  status.hidden = false;
+  clearTimeout(toastTimers.get(status));
+  toastTimers.set(status, setTimeout(() => (status.hidden = true), ms));
+}
+
 /** Top bar: name, live viewer count, Copy all, Export menu, light/dark switch. */
 export function buildHeader(host: HTMLElement, status: HTMLElement, actions: HeaderActions): Header {
   host.innerHTML = `
@@ -32,13 +42,7 @@ export function buildHeader(host: HTMLElement, status: HTMLElement, actions: Hea
     <span class="more-slot"></span>
     <button type="button" class="theme" aria-label=""></button>`;
 
-  let statusTimer: ReturnType<typeof setTimeout> | undefined;
-  const announce = (msg: string) => {
-    status.textContent = msg;
-    status.hidden = false;
-    clearTimeout(statusTimer);
-    statusTimer = setTimeout(() => (status.hidden = true), 2500);
-  };
+  const announce = (msg: string) => showToast(status, msg);
 
   host.querySelector('.copy-all')!.addEventListener('click', () => {
     actions.copyAll().then(
