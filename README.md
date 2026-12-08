@@ -14,9 +14,17 @@ code) and **Present** (big text, full screen). The teacher signs in with Google 
 **lock** it (only the teacher can edit; the database enforces this) and turn on **Students follow me** (students'
 screens scroll with the teacher's). Students never sign in.
 
+**Install as an app (Phase 4).** PenDown can be installed from the browser (Chrome/Edge: the install icon in the
+address bar; iPad/iPhone Safari: Share → Add to Home Screen). The app itself opens without a connection, but a page
+still needs one: offline it says so and opens by itself when the connection is back. After a new deploy, open tabs
+show "PenDown was updated — reload to get the new version." and the next load is the new version; nothing reloads
+by itself. Nothing in the database or sign-in is cached by the app.
+
 - Design: [`docs/superpowers/specs/2026-11-28-pendown-v2-design.md`](docs/superpowers/specs/2026-11-28-pendown-v2-design.md)
 - Plans and progress: [Phase 1](docs/superpowers/plans/2026-11-28-pendown-v2.md),
-  [Phase 2](docs/superpowers/plans/2026-12-07-pendown-v2-phase2.md)
+  [Phase 2](docs/superpowers/plans/2026-12-07-pendown-v2-phase2.md),
+  [Phase 3](docs/superpowers/plans/2026-12-07-pendown-v2-phase3.md),
+  [Phase 4b — PWA](docs/superpowers/plans/2026-12-08-pendown-v2-phase4b.md)
 - Security notes: [`SECURITY.md`](SECURITY.md)
 
 ## Working on it
@@ -33,13 +41,17 @@ Needs Node.js 22+. The database tests also need Java 11+ (on this PC:
 | `npm run emulator` | start a local test database (port 9000) and test sign-in (port 9099) |
 | `npm run dev:emu` | run the app against them (http://localhost:5173/PenDown/) |
 | `npm run dev` | run the app against the **real** database — careful |
-| `npm run build` | production build into `dist/` |
+| `npm run build` | production build into `dist/` (with the service worker and app manifest) |
+| `npm run preview` | serve `dist/` at http://localhost:4173/PenDown/ — uses the **real** database |
 
 `npx tsx scripts/migrate-check.ts <export.json>` converts every page of a database export (for example the backup)
 without writing anything, and prints counts only. Never commit the backup or any export: it holds real pages.
 
 GitHub Actions runs `npm test` and the build on every push to `master`, then publishes `dist/` to GitHub Pages.
 The emulator tests are not run there (they need Java); run them locally before merging.
+
+App icons (`public/icons/`) are made from the mark in `public/logo.png` by `scripts/make-icons.ps1` (Windows).
+The service worker exists only in production builds; `npm run dev` has none.
 
 ## Releasing Phase 1 (one-time steps, in this order)
 

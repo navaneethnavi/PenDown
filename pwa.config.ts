@@ -8,8 +8,8 @@ import type { VitePWAOptions } from 'vite-plugin-pwa';
 export const pwaOptions: Partial<VitePWAOptions> = {
   injectRegister: false,
   registerType: 'autoUpdate',
-  includeAssets: ['logo.png', 'icons/apple-touch-icon.png'],
   devOptions: { enabled: false },
+  includeManifestIcons: false, // the glob below already has them (no duplicate precache entries)
   manifest: {
     id: '/PenDown/',
     name: 'PenDown',
@@ -27,7 +27,7 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     ],
   },
   workbox: {
-    globPatterns: ['**/*.{html,js,css,png,svg,ico,webmanifest}'],
+    globPatterns: ['**/*.{html,js,css,png,svg,ico}'],
     // Any link into the app (#pageId, ?view#pageId) opens the cached shell when offline.
     navigateFallback: 'index.html',
     // A new deploy takes over at once; open tabs get a "reload" notice (src/pwa.ts).

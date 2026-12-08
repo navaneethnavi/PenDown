@@ -25,7 +25,7 @@
 - Free only (GitHub Pages + Firebase Spark). Only new dependency: `vite-plugin-pwa` (devDependency).
 - No login for everyday use; students never sign in.
 - No `innerHTML` with user or database data (all new text goes through `textContent`).
-- Service worker: no `runtimeCaching`; precache globs only `html, js, css, png, svg, ico, webmanifest`; never routes cross-origin requests.
+- Service worker: no `runtimeCaching`; precache globs only `html, js, css, png, svg, ico` (plus the manifest, added by the plugin); never routes cross-origin requests.
 - `start_url`, `scope` and `id` are `/PenDown/`.
 - Main JS chunk ≤ 256,000 bytes gzipped (`gzip -c dist/assets/index-*.js | wc -c`).
 - `npm test`, `npx tsc --noEmit`, `npm run build` pass. Nothing is pushed or PR'd without the user's yes. No attribution lines in commits.
@@ -49,7 +49,7 @@
 **Interfaces:**
 - Produces: `export const pwaOptions: Partial<VitePWAOptions>` in `pwa.config.ts`; `export const THEME_COLORS: Record<Scheme, string>` in `src/ui/theme.ts`.
 
-- [ ] **Step 1: Failing tests** in `tests/unit/pwa.config.test.ts`: manifest name `PenDown`, `start_url`/`scope`/`id` `/PenDown/`, `display: 'standalone'`, icons include 192 and 512 `any` and a 512 `maskable`, every icon `src` exists under `public/`; `injectRegister === false`; `workbox.runtimeCaching` undefined; `globPatterns` only shell extensions; `navigateFallback === 'index.html'`; `skipWaiting` and `clientsClaim` true. In `theme.test.ts`: after `applyScheme` with a stored `dark`, every `meta[name=theme-color]` content is `#15171a`; with no override they keep their media defaults.
+- [ ] **Step 1: Failing tests** in `tests/unit/pwa.config.test.ts`: manifest name `PenDown`, `start_url`/`scope`/`id` `/PenDown/`, `display: 'standalone'`, icons include 192 and 512 `any` and a 512 `maskable`, every icon `src` exists under `public/`; `injectRegister === false`; `workbox.runtimeCaching` undefined; `globPatterns` only shell extensions (no `webmanifest`: the plugin adds it), `includeManifestIcons: false`; `navigateFallback === 'index.html'`; `skipWaiting` and `clientsClaim` true. In `theme.test.ts`: after `applyScheme` with a stored `dark`, every `meta[name=theme-color]` content is `#15171a`; with no override they keep their media defaults.
 - [ ] **Step 2:** Run `npx vitest run tests/unit/pwa.config.test.ts tests/unit/theme.test.ts` → FAIL.
 - [ ] **Step 3:** `npm i -D vite-plugin-pwa`; write `pwa.config.ts`, add `VitePWA(pwaOptions)` to `vite.config.ts`; run `scripts/make-icons.ps1`; add metas; set theme-color in `applyScheme`.
 - [ ] **Step 4:** Tests PASS; `npm run build` produces `dist/manifest.webmanifest` and `dist/sw.js`.

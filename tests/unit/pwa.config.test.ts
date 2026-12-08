@@ -43,7 +43,7 @@ describe('service worker', () => {
   });
 
   it('globPatterns cover only shell files', () => {
-    expect(wb.globPatterns).toEqual(['**/*.{html,js,css,png,svg,ico,webmanifest}']);
+    expect(wb.globPatterns).toEqual(['**/*.{html,js,css,png,svg,ico}']);
   });
 
   it('navigateFallback is index.html with no denylist on the app\'s own paths', () => {
