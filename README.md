@@ -125,8 +125,8 @@ No new console settings are needed.
 ## Releasing Phase 4(c) — weekly cleanup report (one-time steps, in this order)
 
 A GitHub Action (**Cleanup report**, every Monday 03:17 UTC, or by hand from the Actions tab) counts random-named pages
-unused for 30+ days and sync updates already folded into a page's snapshot. It **only reports** (`DRY_RUN: 'true'`) and
-prints **counts only, never page IDs**. Custom-named pages and pages a teacher has claimed are never counted for
+unused for 30+ days and sync updates already folded into a page's snapshot. Since the deletion PR it **deletes** them (`DRY_RUN: 'false'`; it
+was report-only at first) and prints **counts only, never page IDs**. Custom-named pages and pages a teacher has claimed are never counted for
 deletion. No database rules change.
 
 1. **Make a service account key.** Firebase console → `pendown-navi` → ⚙ Project settings → **Service accounts** →
@@ -138,8 +138,12 @@ deletion. No database rules change.
 4. **Run it once by hand.** Actions → **Cleanup report** → **Run workflow**. The log should start with
    `PenDown cleanup — DRY RUN (nothing deleted)` followed by counts. `Cleanup failed: database request failed (401)`
    means the secret is missing or wrong; `FIREBASE_SERVICE_ACCOUNT is not set` means step 2 was skipped.
-5. **Later, only if you want deletion:** a separate pull request changes `DRY_RUN` to `'false'` in
-   `.github/workflows/cleanup.yml`. At most 500 pages are deleted per run.
+5. **Turning deletion on** (done in its own pull request): **first export a backup** — Firebase console →
+   Realtime Database → Data → ⋮ → **Export JSON**; keep the file private and out of the repo, since deleted pages
+   cannot be brought back. Then merge the pull request that changes `DRY_RUN` to `'false'` in
+   `.github/workflows/cleanup.yml`. The next run (Monday, or Run workflow) deletes; its log starts with
+   `PenDown cleanup — DELETE`. At most 500 pages are deleted per run. To go back to report-only, set `DRY_RUN` to
+   `'true'`.
 
 Try it locally against the emulator (needs Java): `npm run test:cleanup`.
 

@@ -96,7 +96,8 @@ content, which anyone with an unlocked link can change, is never turned into run
 - `.github/workflows/cleanup.yml` uses one secret, `FIREBASE_SERVICE_ACCOUNT` (a Firebase service account key with full
   database access). It is used only in that workflow's last step; package install scripts are switched off
   (`npm ci --ignore-scripts`) and the job can only read the repository.
-- The workflow is **report-only** (`DRY_RUN: 'true'`); only the exact value `'false'` would delete. Even then it deletes
+- The workflow **deletes** (`DRY_RUN: 'false'`; it started report-only, and any value other than exactly `'false'`
+  only reports). It deletes
   only random-named pages with no teacher owner and no activity for 30 days (at most 500 per run), and sync updates
   already inside a page's snapshot and older than a day.
 - The log shows **counts only**. Page IDs, paths and error details from libraries are never printed (Action logs are

@@ -1,7 +1,8 @@
-# Weekly report on old data in the database (spec §5.8). Report-only: DRY_RUN stays 'true'.
+# Weekly cleanup of old data in the database (spec §5.8). Deletion is ON (DRY_RUN: 'false'):
+# random-named pages with no owner and no activity for 30 days (max 500 per run) and snapshotted updates.
+# Set DRY_RUN back to 'true' to return to report-only.
 # Prints counts only — never page IDs (these logs are public and a page ID works as a link).
 # One-time setup: the repository secret FIREBASE_SERVICE_ACCOUNT (see README, "Releasing Phase 4(c)").
-# Turning deletion on (DRY_RUN: 'false') is a separate, reviewed change.
 name: Cleanup report
 
 on:
@@ -28,8 +29,8 @@ jobs:
           cache: npm
       # No package install scripts run in a job that can read the secret.
       - run: npm ci --ignore-scripts
-      - name: Cleanup (report only)
+      - name: Cleanup (deletes stale pages)
         run: npx tsx scripts/cleanup/main.ts
         env:
-          DRY_RUN: 'true'
+          DRY_RUN: 'false'
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
