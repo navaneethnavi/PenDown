@@ -244,15 +244,15 @@ polling viewers (`pollFallback`) get no class tools (known limit).
 
 ### 5.8 Phase 4 — The rest (mergeable, each item separately)
 
-- **Whiteboard**: Excalidraw (MIT), lazy-loaded with React only when the teacher opens it. Only the
+- **Whiteboard — deferred 2026-12-08** (screen share or excalidraw.com already shows live drawing; revisit if students follow on their own devices without a call). Original idea: Excalidraw (MIT), lazy-loaded with React only when the teacher opens it. Only the
   teacher draws. The teacher's client writes a throttled scene export as an SVG string (and the scene
   JSON so the teacher can continue later) to a **separate free Firebase project** (the user creates
   it, e.g. `pendown-board`), so drawing traffic doesn't use the main project's limits. Students see
   just the image (no Excalidraw download). Rules on that project mirror the lock rules (teacher uid only).
 - **PWA install**: `vite-plugin-pwa`, app shell cached; page data still needs a connection.
 - **Cleanup Action** (weekly, GitHub Actions): Node + `firebase-admin`, service account JSON in a
-  GitHub Secret. Targets only random push-ID pages (20 chars, start with `-`) with no edit in 30 days
-  (v2: `meta.lastEdit`; v1: newest `history/*/t`). Custom-named pages are always kept. Also prunes v2
+  GitHub Secret. Targets only random push-ID pages (20 chars, start with `-`) with no teacher owner and no edit in 30 days
+  (v2: `meta.lastEdit`; v1: newest `history/*/t`). Custom-named and teacher-owned pages are always kept. Also prunes v2
   `updates` older than the snapshot. **Report-only mode by default** (`DRY_RUN=true`); it prints only
   counts, **never page IDs** (Action logs are public and page IDs work as links). It never uploads
   backups or data as artifacts. Turning deletion on is a separate change the user approves.
@@ -275,7 +275,7 @@ polling viewers (`pollFallback`) get no class tools (known limit).
 |---|---|
 | Before merging Phase 1 | Publish the new `database.rules.json`; switch Pages source to GitHub Actions |
 | Phase 2 | Enable Google sign-in; add `navaneethnavi.github.io` to Authorized domains; add own uid to `/_config/teachers` |
-| Phase 4 whiteboard | Create the second free Firebase project and paste its web config |
+| Phase 4 whiteboard | (deferred) Create the second free Firebase project and paste its web config |
 | Phase 4 cleanup | Create a service account key and save it as a GitHub Secret; later approve turning off report-only mode |
 
 ## 8. Left to the builder

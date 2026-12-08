@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "tests/unit", "vite.config.ts", "pwa.config.ts"]
+  "include": ["src", "tests/unit", "scripts/cleanup", "vite.config.ts", "pwa.config.ts"]
 }
