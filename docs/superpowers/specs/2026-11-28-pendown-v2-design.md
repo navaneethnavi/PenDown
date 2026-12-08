@@ -224,13 +224,20 @@ the page owner. Implementation plan: `docs/superpowers/plans/2026-12-07-pendown-
 ### 5.7 Phase 3 — Classroom extras (mergeable)
 
 All under `/_v2/<id>/class/`, created and closed only by the owner on a locked page; students write
-only their own entry, keyed by their random clientId (no login, so it is honesty-based, one vote per browser).
+only their own entry, keyed by a random per-browser **student id** (`localStorage` `pendown.sid`, 16 chars
+`[a-z0-9]`; not the per-tab presence clientId). No login, so it is honesty-based: one vote per browser, and a
+student who clears storage gets a new id. Implementation plan: `docs/superpowers/plans/2026-12-07-pendown-v2-phase3.md`.
+Decisions: raised hands need a name (1–40 chars, saved in `localStorage` `pendown.name`), questions are anonymous;
+poll question and options are visible to everyone, result bars after voting and for all once closed; hands and Q&A
+have an open/closed switch (closing hands clears the list); a new poll replaces the old one and clears its votes;
+students cannot delete their own `qa/last/<sid>` marker, so the 30 s limit cannot be reset by them; large-class
+polling viewers (`pollFallback`) get no class tools (known limit).
 - **Quick poll**: teacher sets a question + 2–6 options; students tap one; live bar counts; teacher closes it.
 - **Raise hand**: student toggles a hand; teacher sees a list in arrival order and can clear it.
 - **Q&A box**: students submit short questions (≤ 280 chars, rate-limited by rules to one per 30 s
-  per clientId); teacher marks answered/hides.
-- **Countdown timer**: teacher starts N minutes; everyone sees the same countdown based on a server
-  timestamp end time.
+  per student id); teacher marks answered/hides.
+- **Countdown timer**: teacher starts N minutes; everyone sees the same countdown (whole minutes, 1–180) from a server start time + duration,
+  corrected with Firebase's server time offset; at zero it shows "Time's up".
 
 ### 5.8 Phase 4 — The rest (mergeable, each item separately)
 

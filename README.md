@@ -86,3 +86,22 @@ Set `enabled: false` (or delete it) to turn it off.
 
 **Rollback:** revert the merge on `master`. The new rules can stay: they only add checks for owners and locks.
 Pages you claimed stay claimed; to free one, delete its `meta/owner` (and `meta/locked`) in the Data tab.
+
+## Releasing Phase 3 — classroom tools (one-time steps, in this order)
+
+1. **Test, then publish the new database rules.** Run `npm run test:rules` (needs Java) and check it ends with
+   "0 failed". Then Firebase console → `pendown-navi` → Realtime Database → Rules → paste `database.rules.json` →
+   **Publish**. Rules go first: they only add the `class` node, so the live site keeps working.
+2. **Merge the Phase 3 pull request** and wait for the "Deploy to GitHub Pages" run to turn green.
+3. **Try it on the live site before relying on it in class.** Sign in, open a page you own, **Lock** it, then
+   **⋯ → Class tools…**. With a phone as a student (open the page link on the phone, not signed in): run a 1-minute
+   timer and a test poll, raise a hand with a name, ask a question (a second one within 30 s should say "Wait N s"),
+   then unlock the page and check the student's tools disappear. The browser check with emulators was not run
+   automatically, so this is the first real end-to-end test.
+
+No new console settings are needed.
+
+**Known limit:** large-class polling viewers (only if `pollFallback` is on) have no live connection and do not see
+class tools. Student ids are per browser and honesty-based (see `SECURITY.md`).
+
+**Rollback:** revert the merge on `master`. The new rules can stay: they only add the `class` node.

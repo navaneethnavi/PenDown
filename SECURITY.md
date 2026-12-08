@@ -73,11 +73,13 @@ content, which anyone with an unlocked link can change, is never turned into run
   page owner. The database checks this, not just the app.
 - Students (anyone with the link, signed in or not) can write only while the page is **locked** and the tool is **open**:
   one vote, one raised hand, new questions. If the teacher unlocks the page or closes the tool, the write is refused.
-- Student ids (16 letters/digits) are honesty-based: clearing browser storage gives a new id, so a determined student can
-  vote again or ask more. This is meant for a classroom, not for exams or secret ballots.
+- Student ids (16 letters/digits, kept in the browser) are honesty-based: the database cannot tell browsers apart. A
+  student who clears browser storage, or who writes under another id, gets a new id and can vote again or ask more.
+  This is meant for a classroom, not for exams or secret ballots.
 - Questions, names and poll answers are readable by anyone who has the page link.
-- Each student id can ask one question per 30 seconds, and one question per write. Only the owner can mark a question
-  answered or hidden; nobody else can edit or delete a question.
+- Each student id can ask one question per 30 seconds, and one question per write. A student cannot delete their own
+  "last asked" marker (only the owner can), so the 30-second limit cannot be reset by that id. Only the owner can mark a
+  question answered or hidden; nobody else can edit or delete a question.
 - Lengths are limited (question 280, name 40, poll question 200, option 80, timer 1 minute to 3 hours) and every time
   uses the server clock.
 
