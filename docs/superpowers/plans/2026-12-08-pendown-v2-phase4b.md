@@ -49,11 +49,11 @@
 **Interfaces:**
 - Produces: `export const pwaOptions: Partial<VitePWAOptions>` in `pwa.config.ts`; `export const THEME_COLORS: Record<Scheme, string>` in `src/ui/theme.ts`.
 
-- [ ] **Step 1: Failing tests** in `tests/unit/pwa.config.test.ts`: manifest name `PenDown`, `start_url`/`scope`/`id` `/PenDown/`, `display: 'standalone'`, icons include 192 and 512 `any` and a 512 `maskable`, every icon `src` exists under `public/`; `injectRegister === false`; `workbox.runtimeCaching` undefined; `globPatterns` only shell extensions (no `webmanifest`: the plugin adds it), `includeManifestIcons: false`; `navigateFallback === 'index.html'`; `skipWaiting` and `clientsClaim` true. In `theme.test.ts`: after `applyScheme` with a stored `dark`, every `meta[name=theme-color]` content is `#15171a`; with no override they keep their media defaults.
-- [ ] **Step 2:** Run `npx vitest run tests/unit/pwa.config.test.ts tests/unit/theme.test.ts` → FAIL.
-- [ ] **Step 3:** `npm i -D vite-plugin-pwa`; write `pwa.config.ts`, add `VitePWA(pwaOptions)` to `vite.config.ts`; run `scripts/make-icons.ps1`; add metas; set theme-color in `applyScheme`.
-- [ ] **Step 4:** Tests PASS; `npm run build` produces `dist/manifest.webmanifest` and `dist/sw.js`.
-- [ ] **Step 5:** Commit `phase4b: PWA manifest, icons and shell-only service worker`.
+- [x] **Step 1: Failing tests** in `tests/unit/pwa.config.test.ts`: manifest name `PenDown`, `start_url`/`scope`/`id` `/PenDown/`, `display: 'standalone'`, icons include 192 and 512 `any` and a 512 `maskable`, every icon `src` exists under `public/`; `injectRegister === false`; `workbox.runtimeCaching` undefined; `globPatterns` only shell extensions (no `webmanifest`: the plugin adds it), `includeManifestIcons: false`; `navigateFallback === 'index.html'`; `skipWaiting` and `clientsClaim` true. In `theme.test.ts`: after `applyScheme` with a stored `dark`, every `meta[name=theme-color]` content is `#15171a`; with no override they keep their media defaults.
+- [x] **Step 2:** Run `npx vitest run tests/unit/pwa.config.test.ts tests/unit/theme.test.ts` → FAIL.
+- [x] **Step 3:** `npm i -D vite-plugin-pwa`; write `pwa.config.ts`, add `VitePWA(pwaOptions)` to `vite.config.ts`; run `scripts/make-icons.ps1`; add metas; set theme-color in `applyScheme`.
+- [x] **Step 4:** Tests PASS; `npm run build` produces `dist/manifest.webmanifest` and `dist/sw.js`.
+- [x] **Step 5:** Commit `phase4b: PWA manifest, icons and shell-only service worker`.
 
 ### Task 2: Registration, update notice, offline message
 
@@ -66,14 +66,24 @@
 - `holdIfOffline(env: { online: boolean; show: (msg: string) => void; onOnline: (fn: () => void) => void; reload: () => void }): boolean` — when offline shows `OFFLINE_MSG`, reloads on `online`, returns true.
 - `UPDATED_MSG = 'PenDown was updated — reload to get the new version.'`; `OFFLINE_MSG` as in Decisions.
 
-- [ ] **Step 1: Failing tests:** `does nothing without serviceWorker`; `registers sw.js under base with scope base`; `no notice on first install`; `announces once on update`; `checks for updates hourly`; `holdIfOffline` online → false and no message; offline → true, message shown, `reloads on online`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Implement; in `main.ts` call `holdIfOffline` at the start of `start()` (message in `#banner`, hide `#loading`), and after the header exists `import('./pwa')` and register in production builds only (`import.meta.env.PROD`).
-- [ ] **Step 4:** `npm test`, `npx tsc --noEmit`, `npm run build`, gzip size check → pass.
-- [ ] **Step 5:** Commit `phase4b: register the service worker, update notice, offline message`.
+- [x] **Step 1: Failing tests:** `does nothing without serviceWorker`; `registers sw.js under base with scope base`; `no notice on first install`; `announces once on update`; `checks for updates hourly`; `holdIfOffline` online → false and no message; offline → true, message shown, `reloads on online`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Implement; in `main.ts` call `holdIfOffline` at the start of `start()` (message in `#banner`, hide `#loading`), and after the header exists `import('./pwa')` and register in production builds only (`import.meta.env.PROD`).
+- [x] **Step 4:** `npm test`, `npx tsc --noEmit`, `npm run build`, gzip size check → pass.
+- [x] **Step 5:** Commit `phase4b: register the service worker, update notice, offline message`.
 
 ### Task 3: Browser check and README
 
-- [ ] `npm run build && npm run preview`; at `http://localhost:4173/PenDown/`: manifest parsed with no errors, service worker activated, install offered; offline + reload on `/PenDown/#<throwaway id>` → shell + offline banner; back online → page opens. Never type into a page (live database).
-- [ ] README: a short "Install as an app" note and the update behaviour.
-- [ ] Commit `phase4b: README notes`.
+- [x] `npm run build && npm run preview`; at `http://localhost:4173/PenDown/`: manifest parsed with no errors, service worker activated, install offered; offline + reload on `/PenDown/#<throwaway id>` → shell + offline banner; back online → page opens. Never type into a page (live database).
+- [x] README: a short "Install as an app" note and the update behaviour.
+- [x] Commit `phase4b: README notes`.
+
+## Results (2026-12-08)
+
+- `npm test` 280 passed; `npx tsc --noEmit` clean; `npm run build` ok; main chunk 208,732 bytes gzipped; precache 15 entries (no Firebase or googleapis in `sw.js`).
+- Browser pane, `npm run preview` on port 4174, throwaway page `#pwa-check-throwaway` (nothing typed):
+  - manifest linked once and parsed (name, 3 icons); service worker `/PenDown/sw.js` activated with scope `/PenDown/` and controlling the page; precache filled.
+  - preview server stopped → reload of `/PenDown/?view#pwa-check-throwaway` opened the app shell from the cache.
+  - `navigator.onLine` forced false (main-world script) → banner shows the offline message, no editor; an `online` event reloads and the page opens.
+  - changed `sw.js` + `registration.update()` → toast "PenDown was updated — reload to get the new version.", no reload, editor kept.
+  - **Not seen:** the browser's install prompt. The desktop app's browser pane blocks `window.open`, and `beforeinstallprompt` fires before a tool can listen. Chrome's install criteria (name, 192 + 512 icons, `start_url`, `display: standalone`, a controlling worker with a fetch handler) are met. Check the install icon in Chrome on the live site after merge.
