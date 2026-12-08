@@ -49,6 +49,29 @@ describe('color scheme toggle', () => {
       expect(meta()).toBe('dark');
     } finally {
       Storage.prototype.setItem = orig;
+      toggleScheme(); // back to the system choice, so the in-memory fallback doesn't leak into later tests
     }
+  });
+});
+
+describe('theme-color for the installed app', () => {
+  const colors = () => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content);
+  beforeEach(() => {
+    document.head.innerHTML =
+      '<meta name="color-scheme" content="light dark">' +
+      '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">' +
+      '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15171a">';
+  });
+
+  it('keeps the per-scheme defaults with no override', () => {
+    applyScheme();
+    expect(colors()).toEqual(['#ffffff', '#15171a']);
+  });
+
+  it('uses the chosen scheme colour for both when overridden, and restores defaults after', () => {
+    toggleScheme(); // dark (system light)
+    expect(colors()).toEqual(['#15171a', '#15171a']);
+    toggleScheme(); // back to system
+    expect(colors()).toEqual(['#ffffff', '#15171a']);
   });
 });
