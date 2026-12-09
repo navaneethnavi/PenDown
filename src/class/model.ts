@@ -21,6 +21,19 @@ export const EMPTY_CLASS: ClassState = {
 
 const KEYS: OptKey[] = ['a', 'b', 'c', 'd', 'e', 'f'];
 
+/** Line breaks and tabs become spaces. */
+const BREAKS = /[\t\n\v\f\r\u0085\u2028\u2029]+/g;
+/** Other control characters, and invisible marks that can disguise text (bidi overrides, zero-width). */
+const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb]/g;
+
+/**
+ * Typed text as it may be shown to others: one line, no hidden characters.
+ * All such text is also shown with textContent (never as HTML), so markup stays inert.
+ */
+export function cleanText(s: string): string {
+  return s.replace(BREAKS, ' ').replace(HIDDEN, '');
+}
+
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isKey = (v: unknown): v is OptKey => typeof v === 'string' && (KEYS as string[]).includes(v);
@@ -32,10 +45,10 @@ function parsePoll(raw: unknown): PollState | null {
   const opts: PollState['opts'] = [];
   for (const key of KEYS) {
     const text = raw.opts[key];
-    if (typeof text === 'string') opts.push({ key, text });
+    if (typeof text === 'string') opts.push({ key, text: cleanText(text) });
   }
   if (opts.length === 0) return null;
-  return { id: raw.id, q: raw.q, opts, open: raw.open === true };
+  return { id: raw.id, q: cleanText(raw.q), opts, open: raw.open === true };
 }
 
 export function parseClass(raw: unknown): ClassState {
@@ -55,7 +68,7 @@ export function parseClass(raw: unknown): ClassState {
     handsOpen = raw.hands.open === true;
     if (isObj(raw.hands.list)) {
       for (const [sid, h] of Object.entries(raw.hands.list)) {
-        if (isObj(h) && typeof h.n === 'string' && typeof h.t === 'number') hands.push({ sid, name: h.n, t: h.t });
+        if (isObj(h) && typeof h.n === 'string' && typeof h.t === 'number') hands.push({ sid, name: cleanText(h.n), t: h.t });
       }
     }
   }
@@ -69,7 +82,7 @@ export function parseClass(raw: unknown): ClassState {
       for (const [id, it] of Object.entries(raw.qa.items)) {
         if (isObj(it) && typeof it.q === 'string' && typeof it.by === 'string' && typeof it.t === 'number') {
           const state = it.state === 'answered' || it.state === 'hidden' ? it.state : '';
-          questions.push({ id, q: it.q, by: it.by, t: it.t, state });
+          questions.push({ id, q: cleanText(it.q), by: it.by, t: it.t, state });
         }
       }
     }
@@ -98,10 +111,10 @@ type Fail = { ok: false; error: string };
 const tooLong = (n: number): Fail => ({ ok: false, error: `Too long (max ${n} characters).` });
 
 export function checkPollDraft(q: string, opts: string[]): { ok: true; q: string; opts: string[] } | Fail {
-  const question = q.trim();
+  const question = cleanText(q).trim();
   if (!question) return { ok: false, error: 'Write a question.' };
   if (question.length > 200) return tooLong(200);
-  const cleaned = opts.map((o) => o.trim()).filter((o) => o !== '');
+  const cleaned = opts.map((o) => cleanText(o).trim()).filter((o) => o !== '');
   if (cleaned.length < 2) return { ok: false, error: 'Add at least two options.' };
   if (cleaned.length > 6) return { ok: false, error: 'Up to six options.' };
   if (cleaned.some((o) => o.length > 80)) return tooLong(80);
@@ -109,14 +122,14 @@ export function checkPollDraft(q: string, opts: string[]): { ok: true; q: string
 }
 
 export function checkQuestion(text: string): { ok: true; q: string } | Fail {
-  const q = text.trim();
+  const q = cleanText(text).trim();
   if (!q) return { ok: false, error: 'Write a question.' };
   if (q.length > 280) return tooLong(280);
   return { ok: true, q };
 }
 
 export function checkName(text: string): { ok: true; name: string } | Fail {
-  const name = text.trim();
+  const name = cleanText(text).trim();
   if (!name) return { ok: false, error: 'Type your name.' };
   if (name.length > 40) return tooLong(40);
   return { ok: true, name };
