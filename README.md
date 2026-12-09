@@ -1,18 +1,22 @@
 # PenDown
 
-A live notepad for teaching sessions: the teacher types, students open the page link and see the text appear live.
+A live notepad for hosted sessions (classes, talks, meetings): the host types, the audience opens the page link and sees the text appear live.
 
 Live site: https://navaneethnavi.github.io/PenDown/ — open it without `#…` to start a new page, or share `…/PenDown/#<page>`.
 Add `?view` to a link (`…/#<page>?view`) to open it read-only.
+
+*Wording:* the app says **Host** (the person who signs in and runs the page) and **Audience** (everyone following along).
+Database names from earlier versions stay as they are (`/_config/teachers`, `class`, the `teacher` role in presence),
+so no data or rules had to change.
 
 Version 2 uses a Tiptap/ProseMirror editor (native text selection, works well on iPad) and Yjs for live sync,
 stored in the same free Firebase Realtime Database as before. Old pages are converted automatically the first time
 they are opened; the old data itself is never changed.
 
-**Teacher features (Phase 2).** Everyday use needs no login. From the **⋯** menu anyone can **Share** (links + QR
-code) and **Present** (big text, full screen). The teacher signs in with Google from the same menu to **claim** a page,
-**lock** it (only the teacher can edit; the database enforces this) and turn on **Students follow me** (students'
-screens scroll with the teacher's). Students never sign in.
+**Host features (Phase 2).** Everyday use needs no login. From the **⋯** menu anyone can **Share** (links + QR
+code) and **Present** (big text, full screen). The host signs in with Google from the same menu to **claim** a page,
+**lock** it (only the host can edit; the database enforces this) and turn on **Audience follows me** (the
+audience's screens scroll with the host's). The audience never signs in.
 
 **Install as an app (Phase 4).** PenDown can be installed from the browser (Chrome/Edge: the install icon in the
 address bar; iPad/iPhone Safari: Share → Add to Home Screen). The app itself opens without a connection, but a page
@@ -72,7 +76,7 @@ anything typed in v2 meanwhile stays in the database under `/_v2` (not shown by 
 Known gap: someone who still has an old-site tab open after the switch could type into the old page; that text would
 not show up in v2.
 
-## Releasing Phase 2 — teacher sign-in (one-time steps, in this order)
+## Releasing Phase 2 — host sign-in (one-time steps, in this order)
 
 1. **Test, then publish the new database rules.** Run `npm run test:rules` (needs Java) and check it ends with
    "0 failed". Then Firebase console → `pendown-navi` → Realtime Database → Rules → paste `database.rules.json` →
@@ -82,14 +86,14 @@ not show up in v2.
 3. **Allow the site's address:** Authentication → Settings → Authorized domains → **Add domain** →
    `navaneethnavi.github.io`.
 4. **Merge the Phase 2 pull request** and wait for the "Deploy to GitHub Pages" run to turn green.
-5. **Find your account ID:** on the live site open any page → **⋯** → **Teacher sign-in** → sign in with your Google
-   account (allow the pop-up if the browser asks). The menu says "not a teacher account" → tap **Copy my ID**.
-6. **Make yourself the teacher:** Firebase console → Realtime Database → **Data** → hover the top line → **+** →
+5. **Find your account ID:** on the live site open any page → **⋯** → **Host sign-in** → sign in with your Google
+   account (allow the pop-up if the browser asks). The menu says "not a host account" → tap **Copy my ID**.
+6. **Make yourself a host:** Firebase console → Realtime Database → **Data** → hover the top line → **+** →
    name `_config`, then inside it `teachers`, then inside that your copied ID with the value `true`
    (the path is `/_config/teachers/<your ID> = true`).
 7. **Check:** reload the page → **⋯** shows **Claim this page**. Claim it, tap **Lock page**, then open the same page
-   in a private window (signed out): it must be read-only with the "locked by the teacher" note. Try **Students
-   follow me** with a phone on the `?view` link.
+   in a private window (signed out): it must be read-only with the "locked by the host" note. Try **Audience
+   follows me** with a phone on the `?view` link.
 
 **Optional — large-class mode** (only if a class may exceed about 80 people at once): in Data, add
 `/_config/public/pollFallback` with `enabled: true` and `threshold: 80`. Viewers of a locked page that already has
@@ -99,26 +103,26 @@ Set `enabled: false` (or delete it) to turn it off.
 **Rollback:** revert the merge on `master`. The new rules can stay: they only add checks for owners and locks.
 Pages you claimed stay claimed; to free one, delete its `meta/owner` (and `meta/locked`) in the Data tab.
 
-## Releasing Phase 3 — classroom tools (one-time steps, in this order)
+## Releasing Phase 3 — live tools (one-time steps, in this order)
 
 1. **Test, then publish the new database rules.** Run `npm run test:rules` (needs Java) and check it ends with
    "0 failed". Then Firebase console → `pendown-navi` → Realtime Database → Rules → paste `database.rules.json` →
    **Publish**. Rules go first: they only add the `class` node, so the live site keeps working.
 2. **Merge the Phase 3 pull request** and wait for the "Deploy to GitHub Pages" run to turn green.
 3. **Try it on the live site before relying on it in class.** Sign in, open a page you own, **Lock** it, then
-   **⋯ → Class tools…**. With a phone as a student (open the page link on the phone, not signed in): run a 1-minute
+   **⋯ → Live tools…**. With a phone as an audience member (open the page link on the phone, not signed in): run a 1-minute
    timer and a test poll, raise a hand with a name, ask a question (a second one within 30 s should say "Wait N s"),
-   then unlock the page and check the student's tools disappear. The browser check with emulators was not run
+   then unlock the page and check the audience member's tools disappear. The browser check with emulators was not run
    automatically, so this is the first real end-to-end test.
 
 No new console settings are needed.
 
 **Known limits:**
-- Large-class polling viewers (only if `pollFallback` is on) have no live connection and do not see class tools.
-- Student ids are per browser and honesty-based (see `SECURITY.md`): a student can change or remove another
-  student's vote or raised hand.
+- Large-audience polling viewers (only if `pollFallback` is on) have no live connection and do not see live tools.
+- Audience ids are per browser and honesty-based (see `SECURITY.md`): an audience member can change or remove another
+  audience member's vote or raised hand.
 - Questions and votes show no name in the app but are **not anonymous**: anyone with the page link can read the raw
-  page data, where the same per-browser student id links a question or vote to that browser's raised-hand name.
+  page data, where the same per-browser audience id links a question or vote to that browser's raised-hand name.
 
 **Rollback:** revert the merge on `master`. The new rules can stay: they only add the `class` node.
 
@@ -126,7 +130,7 @@ No new console settings are needed.
 
 A GitHub Action (**Cleanup report**, twice a year on 1 January and 1 July at 03:17 UTC, or by hand from the Actions tab) counts random-named pages
 unused for 30+ days and sync updates already folded into a page's snapshot. Since the deletion PR it **deletes** them (`DRY_RUN: 'false'`; it
-was report-only at first) and prints **counts only, never page IDs**. Custom-named pages and pages a teacher has claimed are never counted for
+was report-only at first) and prints **counts only, never page IDs**. Custom-named pages and pages a host has claimed are never counted for
 deletion. No database rules change.
 
 1. **Make a service account key.** Firebase console → `pendown-navi` → ⚙ Project settings → **Service accounts** →

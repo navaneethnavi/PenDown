@@ -1,5 +1,9 @@
 # PenDown v2 — Design
 
+> **Wording change (2026-12-09):** the app now says **Host** for teacher and **Audience** for students, so it fits
+> talks and meetings too. This design keeps its original words; database names (`/_config/teachers`, `class`,
+> the `teacher` presence role) are unchanged.
+
 Date: 2026-11-28 · Branch: `v2` · Status: draft for approval
 
 ## 1. Why
