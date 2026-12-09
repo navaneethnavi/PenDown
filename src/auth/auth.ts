@@ -82,7 +82,7 @@ export async function signOut(): Promise<void> {
 export function signInErrorMessage(code: string): string {
   switch (code) {
     case 'auth/popup-blocked':
-      return 'Your browser blocked the sign-in window. Tap Teacher sign-in again; if it is still blocked, allow pop-ups for this site.';
+      return 'Your browser blocked the sign-in window. Tap Host sign-in again; if it is still blocked, allow pop-ups for this site.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return 'Sign-in was cancelled.';

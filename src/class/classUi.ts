@@ -133,10 +133,10 @@ export function startClassUi(
 
     const c = peekCounts(state);
     peek.hidden = !(host.hidden && pageLocked && (c.hands > 0 || c.questions > 0 || isActive(state)));
-    peek.textContent = `Class  ✋ ${c.hands} · ? ${c.questions}`;
+    peek.textContent = `Live  ✋ ${c.hands} · ? ${c.questions}`;
     peek.setAttribute(
       'aria-label',
-      `Class tools: ${plural(c.hands, 'hand raised', 'hands raised')}, ${plural(c.questions, 'new question', 'new questions')}`,
+      `Live tools: ${plural(c.hands, 'hand raised', 'hands raised')}, ${plural(c.questions, 'new question', 'new questions')}`,
     );
 
     // Tell the teacher only about arrivals that came in while the dock was already hidden.

@@ -177,7 +177,7 @@ describe('hidden dock indicator', () => {
     (globalThis as any).__push({ ...EMPTY_CLASS, handsOpen: true, qaOpen: true, hands: [hand('a', 'Asha', 1)], questions: [q('1', 2)] });
     expect(peek()!.textContent).toContain('? 1');
     expect(announce).toHaveBeenLastCalledWith('New question');
-    expect(peek()!.getAttribute('aria-label')).toBe('Class tools: 1 hand raised, 1 new question');
+    expect(peek()!.getAttribute('aria-label')).toBe('Live tools: 1 hand raised, 1 new question');
     peek()!.click();
     expect(host.hidden).toBe(false);
     expect(peek()!.hidden).toBe(true);

@@ -29,7 +29,7 @@ export interface TeacherMenuActions {
 
 /** Message shown when the server refuses one of this tab's edits. */
 export function editErrorMessage(access: Access, meta: PageMeta): string {
-  if (!access.editable || meta.locked) return 'This page was just locked by the teacher. Your last change was not saved.';
+  if (!access.editable || meta.locked) return 'This page was just locked by the host. Your last change was not saved.';
   return 'Your last change could not be saved (it may be too large). Copy your recent text somewhere safe, then reload the page.';
 }
 
@@ -80,27 +80,46 @@ export function buildTeacherMenu(host: HTMLElement, actions: TeacherMenuActions)
     menu.append(hr);
   };
 
+  /** Small credit line, always last in the menu. */
+  const credit = () => {
+    separator();
+    const p = document.createElement('p');
+    p.className = 'credit';
+    const a = document.createElement('a');
+    a.href = 'https://github.com/navaneethnavi';
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = 'Navi';
+    p.append('Made by ', a);
+    menu.append(p);
+  };
+
   function render(): void {
     menu.replaceChildren();
+    items();
+    credit();
+  }
+
+  function items(): void {
     button('Share…', () => actions.share());
     button('Present', () => actions.present());
     separator();
     const s = state;
     if (!s || !s.user) {
-      button('Teacher sign-in', () => void actions.signIn());
+      button('Host sign-in', () => void actions.signIn());
       return;
     }
     if (!s.user.isTeacher) {
-      note(`Signed in as ${s.user.name} — not a teacher account.`);
+      note(`Signed in as ${s.user.name} — not a host account.`);
       button('Copy my ID', () => void actions.copyId());
     } else if (s.meta.owner === null) {
       button('Claim this page', () => void actions.claim());
     } else if (s.access.isOwner) {
       button('Lock page', () => void actions.setLocked(!s.meta.locked), s.meta.locked);
-      button('Students follow me', () => void actions.setFollow(!s.follow), s.follow);
-      button('Class tools…', () => actions.classTools());
+      button('Audience follows me', () => void actions.setFollow(!s.follow), s.follow);
+      button('Live tools…', () => actions.classTools());
     } else {
-      note('Owned by another teacher.');
+      note('Owned by another host.');
     }
     button('Sign out', () => void actions.signOut());
   }

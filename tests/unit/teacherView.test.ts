@@ -46,7 +46,7 @@ describe('teacher view', () => {
   it('unlocked shows only the lock note, Lock page and Hide', () => {
     const v = make();
     v.update(EMPTY_CLASS, false);
-    expect(host.textContent).toContain('Lock the page to use class tools — students can answer only on a locked page.');
+    expect(host.textContent).toContain('Lock the page to use live tools — the audience can answer only on a locked page.');
     expect(visibleButtons()).toEqual(['Lock page', 'Hide']);
     btn('Lock page').click();
     expect(actions.lock).toHaveBeenCalled();

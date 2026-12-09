@@ -79,7 +79,7 @@ describe('[minor] the large-class check cannot hold up page load', () => {
 describe('[important] blocked pop-up message', () => {
   it('suggests simply tapping again', () => {
     expect(signInErrorMessage('auth/popup-blocked')).toBe(
-      'Your browser blocked the sign-in window. Tap Teacher sign-in again; if it is still blocked, allow pop-ups for this site.',
+      'Your browser blocked the sign-in window. Tap Host sign-in again; if it is still blocked, allow pop-ups for this site.',
     );
   });
 });

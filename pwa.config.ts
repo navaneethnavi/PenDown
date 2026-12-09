@@ -14,7 +14,7 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     id: '/PenDown/',
     name: 'PenDown',
     short_name: 'PenDown',
-    description: 'A live notepad for teaching sessions.',
+    description: 'A live notepad for hosting sessions — your audience follows along.',
     start_url: '/PenDown/',
     scope: '/PenDown/',
     display: 'standalone',

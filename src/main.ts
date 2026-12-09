@@ -168,11 +168,11 @@ async function start(): Promise<void> {
   const NOTICES: Record<Access['hint'], string> = {
     '': '',
     'view-link': '',
-    locked: 'This page is locked by the teacher — view only.',
-    'locked-sign-in': 'This page is locked by the teacher — view only. Teacher? Sign in from the ⋯ menu to edit.',
+    locked: 'This page is locked by the host — view only.',
+    'locked-sign-in': 'This page is locked by the host — view only. Host? Sign in from the ⋯ menu to edit.',
   };
 
-  // Sign-in is loaded only when needed (tap "Teacher sign-in", or signed in last time).
+  // Sign-in is loaded only when needed (tap "Host sign-in", or signed in last time).
   let auth: typeof import('./auth/auth') | null = null;
   const ensureAuth = async () => {
     if (!auth) {
@@ -202,7 +202,7 @@ async function start(): Promise<void> {
       (e) => {
         classLoading = null;
         console.error(e);
-        header.announce('Class tools could not load. Check the connection.');
+        header.announce('Live tools could not load. Check the connection.');
       },
     );
     return classLoading;
@@ -249,7 +249,7 @@ async function start(): Promise<void> {
     },
   });
 
-  // Start downloading sign-in as soon as the ⋯ menu opens, so tapping "Teacher sign-in" opens the
+  // Start downloading sign-in as soon as the ⋯ menu opens, so tapping "Host sign-in" opens the
   // pop-up straight away (Safari blocks pop-ups that open too long after the tap).
   header.moreSlot.querySelector('details')?.addEventListener('toggle', () => void loadAuth().catch(() => {}));
 
@@ -259,7 +259,7 @@ async function start(): Promise<void> {
   const resumeBtn = document.createElement('button');
   resumeBtn.type = 'button';
   resumeBtn.className = 'follow-resume no-print';
-  resumeBtn.textContent = 'Follow teacher';
+  resumeBtn.textContent = 'Follow host';
   resumeBtn.hidden = true;
   document.body.append(resumeBtn);
   let stopLeading: (() => void) | null = null;
