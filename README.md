@@ -122,9 +122,9 @@ No new console settings are needed.
 
 **Rollback:** revert the merge on `master`. The new rules can stay: they only add the `class` node.
 
-## Releasing Phase 4(c) — weekly cleanup report (one-time steps, in this order)
+## Releasing Phase 4(c) — cleanup report (one-time steps, in this order)
 
-A GitHub Action (**Cleanup report**, every Monday 03:17 UTC, or by hand from the Actions tab) counts random-named pages
+A GitHub Action (**Cleanup report**, twice a year on 1 January and 1 July at 03:17 UTC, or by hand from the Actions tab) counts random-named pages
 unused for 30+ days and sync updates already folded into a page's snapshot. Since the deletion PR it **deletes** them (`DRY_RUN: 'false'`; it
 was report-only at first) and prints **counts only, never page IDs**. Custom-named pages and pages a teacher has claimed are never counted for
 deletion. No database rules change.
@@ -141,9 +141,12 @@ deletion. No database rules change.
 5. **Turning deletion on** (done in its own pull request): **first export a backup** — Firebase console →
    Realtime Database → Data → ⋮ → **Export JSON**; keep the file private and out of the repo, since deleted pages
    cannot be brought back. Then merge the pull request that changes `DRY_RUN` to `'false'` in
-   `.github/workflows/cleanup.yml`. The next run (Monday, or Run workflow) deletes; its log starts with
+   `.github/workflows/cleanup.yml`. The next run (scheduled, or Run workflow) deletes; its log starts with
    `PenDown cleanup — DELETE`. At most 500 pages are deleted per run. To go back to report-only, set `DRY_RUN` to
    `'true'`.
+
+GitHub switches off scheduled workflows in a repository with no commits for 60 days. If that happens, the Actions tab shows a
+banner on **Cleanup report**: click **Enable workflow**, or just use **Run workflow** when you want a cleanup.
 
 Try it locally against the emulator (needs Java): `npm run test:cleanup`.
 

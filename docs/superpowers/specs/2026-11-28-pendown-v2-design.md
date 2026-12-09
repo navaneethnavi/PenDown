@@ -250,7 +250,7 @@ polling viewers (`pollFallback`) get no class tools (known limit).
   it, e.g. `pendown-board`), so drawing traffic doesn't use the main project's limits. Students see
   just the image (no Excalidraw download). Rules on that project mirror the lock rules (teacher uid only).
 - **PWA install**: `vite-plugin-pwa`, app shell cached; page data still needs a connection.
-- **Cleanup Action** (weekly, GitHub Actions): Node + `firebase-admin`, service account JSON in a
+- **Cleanup Action** (every 6 months since 2026-12-09, at first weekly; GitHub Actions): Node + `firebase-admin`, service account JSON in a
   GitHub Secret. Targets only random push-ID pages (20 chars, start with `-`) with no teacher owner and no edit in 30 days
   (v2: `meta.lastEdit`; v1: newest `history/*/t`). Custom-named and teacher-owned pages are always kept. Also prunes v2
   `updates` older than the snapshot. **Report-only mode by default** (`DRY_RUN=true`); it prints only

@@ -91,7 +91,7 @@ content, which anyone with an unlocked link can change, is never turned into run
 - Lengths are limited (question 280, name 40, poll question 200, option 80, timer 1 minute to 3 hours) and every time
   uses the server clock.
 
-## Weekly cleanup report (Phase 4c)
+## Cleanup report (Phase 4c, twice a year)
 
 - `.github/workflows/cleanup.yml` uses one secret, `FIREBASE_SERVICE_ACCOUNT` (a Firebase service account key with full
   database access). It is used only in that workflow's last step; package install scripts are switched off
