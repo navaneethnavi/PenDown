@@ -209,7 +209,14 @@ async function start(): Promise<void> {
   };
 
   const menu = buildTeacherMenu(header.moreSlot, {
-    share: () => void openShareDialog(shareLinks(location, pageId), meta.locked),
+    share: () =>
+      void openShareDialog(shareLinks(location, pageId), {
+        locked: meta.locked,
+        lock: access.isOwner
+          ? () =>
+              setLocked(db, pageId, true).then(() => header.announce('Page locked: only you can edit'))
+          : undefined,
+      }),
     present: () => enterPresentation(),
     classTools: () => {
       void ensureClassUi().then(() => classUi?.showTeacher());

@@ -47,8 +47,26 @@ function linkRow(label: string, url: string, note: string): HTMLElement {
   return row;
 }
 
-/** Opens the "Share this page" window: student link, edit link, QR code of the student link. */
-export async function openShareDialog(links: ShareLinks, locked: boolean): Promise<HTMLDialogElement> {
+export interface ShareOpts {
+  locked: boolean;
+  /** Given only to the page's host: locks the page from the share window. */
+  lock?: () => Promise<void>;
+}
+
+const LOCK_NOTE = {
+  locked: 'Locked: view only for everyone but the host.',
+  lockedByMe: 'Locked: view only for everyone but you.',
+  unlocked: 'Not locked: anyone with this page can still edit it.',
+  failed: 'Could not lock the page. Try again.',
+};
+
+/**
+ * Opens the "Share this page" window: the QR code of the audience (view-only) link first,
+ * a note on whether the page is locked (with Lock page for the host), and the links
+ * themselves only after "Show links". `?view` only hides the editing tools; the lock is
+ * what stops edits, so an unlocked page says so.
+ */
+export async function openShareDialog(links: ShareLinks, opts: ShareOpts): Promise<HTMLDialogElement> {
   document.querySelector('dialog.share')?.remove();
 
   const dialog = el('dialog', 'share no-print');
@@ -64,13 +82,56 @@ export async function openShareDialog(links: ShareLinks, locked: boolean): Promi
   qr.width = 210;
   qr.height = 210;
 
-  dialog.append(
-    title,
-    qr,
-    linkRow('Audience link (view only)', links.view, 'The audience can read along but not type.'),
-    linkRow('Edit link', links.edit, locked ? 'Page is locked: only you can edit.' : 'Anyone with this link can edit.'),
-    close,
+  const lockRow = el('div', 'share-lock');
+  const lockNote = el('p', 'share-lock-note', opts.locked ? LOCK_NOTE.locked : LOCK_NOTE.unlocked);
+  lockNote.setAttribute('role', 'status');
+  lockRow.append(lockNote);
+  const lockFn = opts.lock;
+  if (!opts.locked && lockFn) {
+    const lockBtn = el('button', 'share-lock-btn', 'Lock page');
+    lockBtn.type = 'button';
+    lockBtn.addEventListener('click', () => {
+      lockBtn.disabled = true;
+      lockFn().then(
+        () => {
+          lockNote.textContent = LOCK_NOTE.lockedByMe;
+          lockBtn.remove();
+          editNote.textContent = 'Page is locked: only the host can edit.';
+        },
+        () => {
+          lockNote.textContent = LOCK_NOTE.failed;
+          lockBtn.disabled = false;
+        },
+      );
+    });
+    lockRow.append(lockBtn);
+  }
+
+  const editRow = linkRow(
+    'Edit link',
+    links.edit,
+    opts.locked ? 'Page is locked: only the host can edit.' : 'Anyone with this link can edit.',
   );
+  const editNote = editRow.querySelector('.share-note') as HTMLElement;
+  const linkBox = el('div', 'share-links');
+  linkBox.id = 'share-links';
+  linkBox.hidden = true;
+  linkBox.append(linkRow('Audience link (view only)', links.view, 'The audience can read along but not type.'), editRow);
+
+  const toggle = el('button', 'share-toggle', 'Show links');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', 'share-links');
+  toggle.addEventListener('click', () => {
+    linkBox.hidden = !linkBox.hidden;
+    toggle.textContent = linkBox.hidden ? 'Show links' : 'Hide links';
+    toggle.setAttribute('aria-expanded', String(!linkBox.hidden));
+  });
+
+  const buttons = el('div', 'share-buttons');
+  buttons.append(toggle, close);
+
+  dialog.append(title, qr, lockRow, linkBox, buttons);
   dialog.addEventListener('close', () => dialog.remove());
   // Tap outside the window to close it.
   dialog.addEventListener('click', (ev) => {

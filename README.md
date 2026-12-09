@@ -13,8 +13,8 @@ Version 2 uses a Tiptap/ProseMirror editor (native text selection, works well on
 stored in the same free Firebase Realtime Database as before. Old pages are converted automatically the first time
 they are opened; the old data itself is never changed.
 
-**Host features (Phase 2).** Everyday use needs no login. From the **⋯** menu anyone can **Share** (links + QR
-code) and **Present** (big text, full screen). The host signs in with Google from the same menu to **claim** a page,
+**Host features (Phase 2).** Everyday use needs no login. From the **⋯** menu anyone can **Share** (QR code first;
+the links are under **Show links**, and an unlocked page says that anyone can still edit it, with **Lock page** for the host) and **Present** (big text, full screen). The host signs in with Google from the same menu to **claim** a page,
 **lock** it (only the host can edit; the database enforces this) and turn on **Audience follows me** (the
 audience's screens scroll with the host's). The audience never signs in.
 
