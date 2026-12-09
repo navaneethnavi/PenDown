@@ -94,7 +94,7 @@ describe('student dock', () => {
     expect(btn('Red').disabled).toBe(true);
     await flush();
     expect(announce).toHaveBeenCalledWith(refusedMessage('vote'));
-    expect(refusedMessage('vote')).toBe('The teacher has closed this — your answer was not sent.');
+    expect(refusedMessage('vote')).toBe('The host has closed this — your answer was not sent.');
     expect(btn('Red').disabled).toBe(false);
   });
 });

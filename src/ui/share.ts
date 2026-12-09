@@ -60,14 +60,14 @@ export async function openShareDialog(links: ShareLinks, locked: boolean): Promi
   close.addEventListener('click', () => dialog.close());
 
   const qr = el('img', 'qr');
-  qr.alt = 'QR code for the student link';
+  qr.alt = 'QR code for the audience link';
   qr.width = 210;
   qr.height = 210;
 
   dialog.append(
     title,
     qr,
-    linkRow('Student link (view only)', links.view, 'Students can read along but not type.'),
+    linkRow('Audience link (view only)', links.view, 'The audience can read along but not type.'),
     linkRow('Edit link', links.edit, locked ? 'Page is locked: only you can edit.' : 'Anyone with this link can edit.'),
     close,
   );

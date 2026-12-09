@@ -81,7 +81,7 @@ const MANUAL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'Ar
 /**
  * Student (or anyone who is not the owner): scroll to the teacher's position
  * while follow mode is on. Scrolling by hand pauses it; ui.showResume(true)
- * shows a "Follow teacher" button that calls the returned resume().
+ * shows a "Follow host" button that calls the returned resume().
  */
 export function startFollowing(
   db: Database,

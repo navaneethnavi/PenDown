@@ -1,7 +1,7 @@
 /**
  * Small part of sign-in that is always loaded. It must not import
  * firebase/auth: that stays in a separate download (./auth.ts), fetched only
- * when someone taps "Teacher sign-in" or was signed in before.
+ * when someone taps "Host sign-in" or was signed in before.
  */
 
 export const SESSION_HINT_KEY = 'pendown.signedIn';

@@ -1,5 +1,9 @@
 # PenDown v2 — Design
 
+> **Wording change (2026-12-09):** the app now says **Host** for teacher and **Audience** for students, so it fits
+> talks and meetings too. This design keeps its original words; database names (`/_config/teachers`, `class`,
+> the `teacher` presence role) are unchanged.
+
 Date: 2026-11-28 · Branch: `v2` · Status: draft for approval
 
 ## 1. Why
@@ -250,7 +254,7 @@ polling viewers (`pollFallback`) get no class tools (known limit).
   it, e.g. `pendown-board`), so drawing traffic doesn't use the main project's limits. Students see
   just the image (no Excalidraw download). Rules on that project mirror the lock rules (teacher uid only).
 - **PWA install**: `vite-plugin-pwa`, app shell cached; page data still needs a connection.
-- **Cleanup Action** (weekly, GitHub Actions): Node + `firebase-admin`, service account JSON in a
+- **Cleanup Action** (every 6 months since 2026-12-09, at first weekly; GitHub Actions): Node + `firebase-admin`, service account JSON in a
   GitHub Secret. Targets only random push-ID pages (20 chars, start with `-`) with no teacher owner and no edit in 30 days
   (v2: `meta.lastEdit`; v1: newest `history/*/t`). Custom-named and teacher-owned pages are always kept. Also prunes v2
   `updates` older than the snapshot. **Report-only mode by default** (`DRY_RUN=true`); it prints only

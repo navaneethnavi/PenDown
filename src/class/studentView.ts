@@ -36,7 +36,7 @@ export const ASK_COOLDOWN_MS = 30000;
 export function refusedMessage(action: 'vote' | 'hand' | 'ask'): string {
   return action === 'ask'
     ? 'Your question was not sent. Please wait a little and try again.'
-    : 'The teacher has closed this — your answer was not sent.';
+    : 'The host has closed this — your answer was not sent.';
 }
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -68,7 +68,7 @@ export function buildStudentView(host: HTMLElement, actions: StudentActions, ctx
 
   const body = el('div', 'class-body');
   if (!display) {
-    const head = button('Class', 'class-head');
+    const head = button('Live', 'class-head');
     head.setAttribute('aria-expanded', 'true');
     head.addEventListener('click', () => {
       const open = head.getAttribute('aria-expanded') !== 'true';

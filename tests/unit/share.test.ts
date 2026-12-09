@@ -26,7 +26,7 @@ describe('openShareDialog', () => {
     const d = await openShareDialog(links, false);
     expect(d.textContent).toContain(links.view);
     expect(d.querySelector('img.qr')?.getAttribute('src')).toMatch(/^data:image\/gif/);
-    expect(d.querySelector('img.qr')?.getAttribute('alt')).toBe('QR code for the student link');
+    expect(d.querySelector('img.qr')?.getAttribute('alt')).toBe('QR code for the audience link');
   });
 
   it('warns that the edit link lets anyone edit an unlocked page', async () => {

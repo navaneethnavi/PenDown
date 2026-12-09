@@ -196,6 +196,15 @@ summary {
   color: var(--muted);
   font-size: 0.9em;
 }
+.more .menu .credit {
+  margin: 0.25rem 0.75rem 0.1rem;
+  color: var(--muted);
+  font-size: 0.8em;
+  text-align: right;
+}
+.more .menu .credit a {
+  color: inherit;
+}
 .more .menu hr {
   width: 100%;
   margin: 0.25rem 0;
@@ -949,7 +958,7 @@ body.presenting .pd-editor pre.code-block {
     border-radius: 0.75rem 0.75rem 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  /* The bottom sheet would sit under the Follow teacher pill: move the pill to the top while it shows. */
+  /* The bottom sheet would sit under the Follow host pill: move the pill to the top while it shows. */
   body:has(.class-dock:not([hidden])) .follow-resume {
     top: max(0.75rem, env(safe-area-inset-top));
     bottom: auto;

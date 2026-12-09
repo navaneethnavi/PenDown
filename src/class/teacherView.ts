@@ -92,7 +92,7 @@ export function buildTeacherView(
 
   // Unlocked
   const lockSec = el('section', 'class-sec class-lock');
-  lockSec.append(el('p', 'class-note', 'Lock the page to use class tools — students can answer only on a locked page.'));
+  lockSec.append(el('p', 'class-note', 'Lock the page to use live tools — the audience can answer only on a locked page.'));
   const lockBtn = button('Lock page', 'class-btn');
   act(lockBtn, () => actions.lock());
   lockSec.append(lockBtn);
